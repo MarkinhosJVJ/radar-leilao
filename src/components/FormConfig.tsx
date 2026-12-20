@@ -8,6 +8,7 @@ const CAMPOS: { k: keyof Config; rotulo: string; ajuda: string; grupo: string }[
   { k: "orcamentoMaximo", rotulo: "Orçamento máximo (R$)", ajuda: "Custo total que você aceita pagar. 0 = sem limite.", grupo: "Seu bolso" },
   { k: "entradaDisponivel", rotulo: "Dinheiro para a entrada (R$)", ajuda: "Quanto você tem para entrada + comissão. 0 = sem limite.", grupo: "Seu bolso" },
   { k: "descontoMinimoPct", rotulo: "Desconto mínimo sobre a FIPE (%)", ajuda: "Abaixo disso o lote não fica verde.", grupo: "Critérios" },
+  { k: "desconto1aPracaPct", rotulo: "1ª praça: desconto mínimo para aparecer (%)", ajuda: "Lote só em 1ª praça aparece no radar com pelo menos este desconto sobre a FIPE. 2ª praça e praça única aparecem sempre.", grupo: "Critérios" },
   { k: "vendaPctFipe", rotulo: "Revenda: quanto da FIPE você consegue (%)", ajuda: "Carro de leilão costuma vender entre 80% e 90% da FIPE.", grupo: "Critérios" },
   { k: "comissaoPct", rotulo: "Comissão do leiloeiro (%)", ajuda: "Padrão do TJSP: 5% sobre o lance.", grupo: "Custos" },
   { k: "custoRemocao", rotulo: "Remoção / guincho (R$)", ajuda: "Estimativa para tirar o carro do pátio.", grupo: "Custos" },

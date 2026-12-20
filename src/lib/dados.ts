@@ -13,7 +13,7 @@ import {
   type Processo,
 } from "@/lib/db/schema";
 import { consultarProcesso, extrairNumeroCNJ } from "@/lib/fontes/esaj";
-import { CONFIG_PADRAO, raioX, type Config, type RaioX } from "@/lib/raiox";
+import { CONFIG_PADRAO, entraNoRadar, raioX, type Config, type RaioX } from "@/lib/raiox";
 
 export async function getConfig(): Promise<Config> {
   const db = await getDb();
@@ -82,7 +82,8 @@ export async function listarLotes(f: Filtros = {}): Promise<LoteComRaioX[]> {
     );
   }
   if (f.veredito) itens = itens.filter((i) => i.raiox.veredito === f.veredito);
-  if (f.praca === "2a") itens = itens.filter((i) => i.raiox.valores.praca === "2a");
+  if (f.praca === "radar") itens = itens.filter((i) => entraNoRadar(i.lote, i.raiox.valores, cfg));
+  else if (f.praca === "2a") itens = itens.filter((i) => i.raiox.valores.praca === "2a");
   else if (f.praca === "abertos") itens = itens.filter((i) => i.raiox.valores.praca !== "encerrado");
   if (f.precoMax) {
     const max = Number(f.precoMax);

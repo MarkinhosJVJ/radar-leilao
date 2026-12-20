@@ -14,6 +14,11 @@ export type Config = {
   vendaPctFipe: number;
   /** Desconto mínimo sobre a FIPE para recomendar (%). */
   descontoMinimoPct: number;
+  /**
+   * Lote só em 1ª praça (sem 2ª marcada) aparece no radar com pelo menos este desconto
+   * sobre a FIPE, já com custos (%). 2ª praça e praça única aparecem sempre.
+   */
+  desconto1aPracaPct: number;
   /** Entrada mínima do art. 895 do CPC (%). */
   entradaPct: number;
   /** Número de parcelas do art. 895 (até 30). */
@@ -31,6 +36,7 @@ export const CONFIG_PADRAO: Config = {
   custoPreparacao: 1000,
   vendaPctFipe: 85,
   descontoMinimoPct: 20,
+  desconto1aPracaPct: 30,
   entradaPct: 25,
   parcelas: 30,
   orcamentoMaximo: 0,

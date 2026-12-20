@@ -16,6 +16,20 @@ export function pracaAtual(lote: LoteRaioX, agora: Date): Praca {
 }
 
 /**
+ * O lote entra no radar? Foco é a 2ª praça:
+ * - 2ª praça ou praça única: sempre;
+ * - 1ª praça com a 2ª já marcada: sim (é oportunidade de 2ª praça que vem aí);
+ * - só 1ª praça: apenas com desconto sobre a FIPE de pelo menos `desconto1aPracaPct`;
+ * - encerrado: não. Sem datas (importado à mão, incompleto): sim, para você completar.
+ */
+export function entraNoRadar(lote: LoteRaioX, v: Valores, cfg: Config): boolean {
+  if (v.praca === "encerrado") return false;
+  if (v.praca !== "1a") return true;
+  if (lote.data2aPraca || lote.lanceMinimo2a) return true;
+  return v.descontoFipePct != null && v.descontoFipePct >= cfg.desconto1aPracaPct;
+}
+
+/**
  * Lê no texto do edital/lote se os débitos do veículo (IPVA, multas, licenciamento)
  * ficam com quem arremata. Pela regra geral (art. 130, par. único, do CTN e art. 908,
  * §1º, do CPC) eles se sub-rogam no preço, mas o edital pode dizer o contrário.

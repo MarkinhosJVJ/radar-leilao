@@ -13,9 +13,9 @@ export default async function Radar({ searchParams }: PageProps<"/">) {
   const f: Filtros = Object.fromEntries(
     Object.entries(sp).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]).filter(([, v]) => v),
   );
-  if (!("praca" in sp)) f.praca = "abertos";
+  if (!("praca" in sp)) f.praca = "radar";
   const itens = await listarLotes(f);
-  const todos = Object.keys(sp).length ? await listarLotes({ praca: "abertos" }) : itens;
+  const todos = Object.keys(sp).length ? await listarLotes({ praca: "radar" }) : itens;
   const [ultima] = await ultimasColetas(1);
   const cont = (v: string) => todos.filter((i) => i.raiox.veredito === v).length;
 
@@ -72,8 +72,9 @@ export default async function Radar({ searchParams }: PageProps<"/">) {
         </div>
         <div>
           <label className="rotulo" htmlFor="praca">Praça</label>
-          <select id="praca" name="praca" defaultValue={f.praca ?? "abertos"} className="campo">
-            <option value="abertos">Abertos</option>
+          <select id="praca" name="praca" defaultValue={f.praca ?? "radar"} className="campo">
+            <option value="radar">Radar: 2ª praça, única e 1ª com bom desconto</option>
+            <option value="abertos">Todos em aberto</option>
             <option value="2a">Só 2ª praça</option>
             <option value="todos">Todos (inclui encerrados)</option>
           </select>

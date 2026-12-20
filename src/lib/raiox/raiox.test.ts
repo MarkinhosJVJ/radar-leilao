@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG_PADRAO, raioX, type LoteRaioX } from "./index";
-import { aceitaParcelamento, debitosFicamComArrematante, pracaAtual } from "./valores";
+import { aceitaParcelamento, calcularValores, debitosFicamComArrematante, entraNoRadar, pracaAtual } from "./valores";
 
 const agora = new Date("2026-12-20T12:00:00");
 
@@ -27,6 +27,35 @@ describe("praça atual", () => {
   it("2ª praça entre as datas", () => expect(pracaAtual(base, agora)).toBe("2a"));
   it("1ª praça antes da primeira data", () => expect(pracaAtual(base, new Date("2026-12-01"))).toBe("1a"));
   it("encerrado depois da segunda", () => expect(pracaAtual(base, new Date("2027-02-01"))).toBe("encerrado"));
+});
+
+describe("quais lotes entram no radar", () => {
+  const so1a = (lance: number): LoteRaioX => ({
+    ...base,
+    data1aPraca: new Date("2027-01-26T14:00:00-03:00"),
+    lanceMinimo1a: lance,
+    data2aPraca: null,
+    lanceMinimo2a: null,
+    lanceAtual: null,
+  });
+  const entra = (l: LoteRaioX) => entraNoRadar(l, calcularValores(l, CONFIG_PADRAO, agora), CONFIG_PADRAO);
+  it("2ª praça entra", () => expect(entra(base)).toBe(true));
+  it("praça única entra", () =>
+    expect(entra({ ...base, data1aPraca: null, lanceMinimo1a: null })).toBe(true));
+  it("1ª praça com 2ª já marcada entra (é oportunidade de 2ª praça)", () =>
+    expect(entraNoRadar(base, calcularValores(base, CONFIG_PADRAO, new Date("2026-12-01")), CONFIG_PADRAO)).toBe(true));
+  // FIPE 70.000: lance 45.000 + 5% + 850 = 48.100 -> 31,3% abaixo da FIPE
+  it("1ª praça sozinha com 30% ou mais abaixo da FIPE entra", () => expect(entra(so1a(45000))).toBe(true));
+  // lance 50.000 + 5% + 850 = 53.350 -> 23,8% abaixo
+  it("1ª praça sozinha com menos de 30% fica de fora", () => expect(entra(so1a(50000))).toBe(false));
+  it("1ª praça sem FIPE fica de fora (não dá para medir)", () => expect(entra({ ...so1a(1000), fipeValor: null })).toBe(false));
+  it("o corte da 1ª praça segue a configuração", () => {
+    const l = so1a(50000);
+    const cfg = { ...CONFIG_PADRAO, desconto1aPracaPct: 20 };
+    expect(entraNoRadar(l, calcularValores(l, cfg, agora), cfg)).toBe(true);
+  });
+  it("encerrado não entra", () =>
+    expect(entraNoRadar(base, calcularValores(base, CONFIG_PADRAO, new Date("2027-03-01")), CONFIG_PADRAO)).toBe(false));
 });
 
 describe("valores", () => {
