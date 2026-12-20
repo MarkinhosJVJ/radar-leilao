@@ -28,6 +28,10 @@ export type OpcoesVarredura = {
 };
 
 const HORA = 3_600_000;
+// Na Vercel cada execução dura no máximo 5 min: prazo e trava curtos. Num servidor comum, folga maior.
+const NA_VERCEL = !!process.env.VERCEL;
+const TRAVA_MS = NA_VERCEL ? 6 * 60_000 : HORA;
+const PRAZO_PADRAO = NA_VERCEL ? 270_000 : 30 * 60_000;
 const env = (k: string, padrao: number) => {
   const n = Number(process.env[k]);
   return Number.isFinite(n) && n > 0 ? n : padrao;
@@ -45,7 +49,7 @@ export async function varrer(op: OpcoesVarredura = {}): Promise<ResultadoVarredu
   const [ativa] = await db
     .select({ id: coletas.id })
     .from(coletas)
-    .where(and(eq(coletas.status, "rodando"), gt(coletas.inicio, new Date(Date.now() - HORA))))
+    .where(and(eq(coletas.status, "rodando"), gt(coletas.inicio, new Date(Date.now() - TRAVA_MS))))
     .limit(1);
   if (ativa) return { coletas: [], fipe: 0, processos: 0, pulada: "Já existe uma varredura em andamento." };
   const p = executar(db, op).finally(() => (g.__radarVarredura = null));
@@ -59,13 +63,13 @@ export function varreduraEmAndamento() {
 
 async function executar(db: DB, op: OpcoesVarredura): Promise<ResultadoVarredura> {
   const log = op.log ?? (() => {});
-  const fim = Date.now() + (op.prazoMs ?? env("COLETA_PRAZO_MS", 30 * 60_000));
+  const fim = Date.now() + (op.prazoMs ?? env("COLETA_PRAZO_MS", PRAZO_PADRAO));
   const conectores = CONECTORES.filter((c) => !op.fontes || op.fontes.includes(c.slug));
   // Coletas que ficaram "rodando" porque o servidor caiu no meio.
   await db
     .update(coletas)
     .set({ status: "erro", fim: new Date(), erros: sql`${coletas.erros} || '["Interrompida (servidor reiniciou)."]'::jsonb` })
-    .where(and(eq(coletas.status, "rodando"), lt(coletas.inicio, new Date(Date.now() - HORA))));
+    .where(and(eq(coletas.status, "rodando"), lt(coletas.inicio, new Date(Date.now() - TRAVA_MS))));
 
   const feitas: Coleta[] = [];
   for (const c of conectores) {

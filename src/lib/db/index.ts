@@ -11,13 +11,31 @@ import * as schema from "./schema";
 import { semearLeiloeiros } from "./seed";
 
 /**
+ * Conexão Postgres para servidor e serverless (Vercel + Supabase pooler):
+ * pool pequeno, SSL quando o host não é local.
+ */
+function opcoesPostgres(url: string) {
+  const u = new URL(url);
+  const local = ["localhost", "127.0.0.1", "::1"].includes(u.hostname);
+  // sslmode na URL sobrepõe o objeto ssl no node-postgres; tratamos aqui.
+  u.searchParams.delete("sslmode");
+  return {
+    connectionString: u.toString(),
+    max: Number(process.env.DB_POOL_MAX ?? (process.env.VERCEL ? 3 : 10)),
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 15_000,
+    ssl: local ? undefined : { rejectUnauthorized: false },
+  };
+}
+
+/**
  * Banco: Postgres quando DATABASE_URL existe (produção);
  * senão, PGlite (Postgres embutido) gravando em .data/ (uso local).
  */
 function criar() {
   const pasta = path.join(process.cwd(), "drizzle");
   if (process.env.DATABASE_URL) {
-    const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    const pool = new Pool(opcoesPostgres(process.env.DATABASE_URL));
     const db = drizzlePg(pool, { schema });
     const pronto = migratePg(db, { migrationsFolder: pasta }).then(() => semearLeiloeiros(db));
     return { db, pronto };

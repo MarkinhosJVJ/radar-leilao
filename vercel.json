@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["gru1"],
+  "functions": {
+    "src/app/api/agendado/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "busca-mega": { "schedule": "0 0,6,12,18 * * *", "timezone": "America/Sao_Paulo", "function": "api/agendado" },
+    "busca-lance-judicial": { "schedule": "30 1,7,13,19 * * *", "timezone": "America/Sao_Paulo", "function": "api/agendado" },
+    "busca-zuk": { "schedule": "0 3,9,15,21 * * *", "timezone": "America/Sao_Paulo", "function": "api/agendado" },
+    "busca-publicjud": { "schedule": "30 4,10,16,22 * * *", "timezone": "America/Sao_Paulo", "function": "api/agendado" }
+  }
+}
