@@ -84,3 +84,21 @@ describe("FIPE automática: lotes difíceis", () => {
     expect(maisPerto([v(60000, 2019), v(9000, 1989)], null)).toMatchObject({ anoModelo: 2019 });
   });
 });
+
+describe("FIPE automática: grafias diferentes", () => {
+  it("aceita abreviação da FIPE quando o nome completo não acha o ano ('Adv.' = Adventure)", () => {
+    const l = [o("1", "Strada Adventure 1.6 mpi 16V CE"), o("2", "Strada Adv/Adv.TRYON/LOCKER 1.8 mpi Flex"), o("3", "Strada 1.4 mpi Fire Flex 8V CE")];
+    expect(rankearModelos(l, "Strada Adventure Flex", "", "flex", 2007).map((m) => m.codigo)).toEqual(["1"]);
+    expect(rankearModelos(l, "Strada Adventure Flex", "", "flex", 2007, false)[0].codigo).toBe("2");
+  });
+
+  it("junta palavras que a FIPE escreve juntas ('Cross Fox' = CROSSFOX)", () => {
+    const l = [o("1", "Saveiro CROSS 1.6 Mi Total Flex 8V CE"), o("2", "CROSSFOX 1.6 Mi Total Flex 8V 5p")];
+    expect(rankearModelos(l, "Cross Fox", "", "", 2006)[0].codigo).toBe("2");
+  });
+
+  it("tolera erro de digitação no modelo ('CURRIER' = Courier)", () => {
+    const l = [o("1", "Courier 1.6 L/ 1.6 Flex"), o("2", "Corcel II L 1.6")];
+    expect(rankearModelos(l, "CURRIER", "", "flex", 2009)[0].codigo).toBe("1");
+  });
+});

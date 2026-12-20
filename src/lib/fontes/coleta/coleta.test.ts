@@ -138,6 +138,10 @@ describe("filtros", () => {
     expect(ehCarro("Motocicleta Honda/Biz 125")).toBe(false);
     expect(ehCarro("Semi-Reboque SR Guerra 2008")).toBe(false);
     expect(ehCarro("Caminhão Mercedes-Benz L 1313")).toBe(false);
+    expect(ehCarro("REB/Facchini SRF CB, ano/modelo 2002/2003")).toBe(false);
+    expect(ehCarro("VW/16.170 BT Diesel, 1994 / 1994, cor branca")).toBe(false);
+    expect(ehCarro("Volkswagen 24.280 Constellation")).toBe(false);
+    expect(ehCarro("VW/Gol 1.0, preço R$ 16.170")).toBe(true);
   });
   it("cidade e UF", () => {
     expect(cidadeUf("São José dos Campos / SP - Jardim")).toEqual({ cidade: "São José dos Campos", uf: "SP" });

@@ -62,9 +62,12 @@ const MODELO_MOTO =
   /\b(honda|yamaha|suzuki|kawasaki|dafra|shineray|haojue|harley|triumph|ducati|ktm)\b[\s/-]*(c ?100|biz|cg|titan|fan|pop|start|xre|cb ?\d*|cbr|nxr|bros|pcx|lead|elite|nc ?\d+|fazer|factor|ybr|xtz|lander|crosser|neo|crypton|nmax|xmax|mt ?\d+|r\d+|yes|intruder|burgman|gsx|ninja|z\d+|versys|next|citycom|jet|worker|iron|sportster)\b|\b(cilindradas)\b/;
 
 /** É carro de passeio / utilitário leve? (exclui motos, caminhões, máquinas, barcos). */
+/** Reboque ("REB/Facchini") e caminhão VW pelo número ("VW/16.170", "Volkswagen 24.280"). */
+const REBOQUE_OU_CAMINHAO = /(^|\W)reb\s*\/|\b(vw|volkswagen)\s*\/?\s*\d{1,2}\.\d{3}\b/;
+
 export function ehCarro(texto: string): boolean {
   const t = normalizar(texto);
-  return !NAO_CARRO.test(t) && !MODELO_MOTO.test(t);
+  return !NAO_CARRO.test(t) && !MODELO_MOTO.test(t) && !REBOQUE_OU_CAMINHAO.test(t);
 }
 
 /** Lê "1ª Praça: 30/11/2026 às 10:00" + "R$ 40.000,00" em datas/valores das praças. */
