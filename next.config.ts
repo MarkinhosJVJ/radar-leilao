@@ -5,13 +5,14 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   // Postgres embutido (WASM) precisa rodar direto do node_modules.
   serverExternalPackages: ["@electric-sql/pglite", "playwright-core", "@sparticuz/chromium"],
-  // Chromium para a Vercel (coletor da Sodré): os binários compactados vão junto com a função.
-  outputFileTracingIncludes: {
-    "/api/agendado": ["./node_modules/@sparticuz/chromium/bin/**"],
-    "/api/coletar": ["./node_modules/@sparticuz/chromium/bin/**"],
-    "/coletas": ["./node_modules/@sparticuz/chromium/bin/**"],
-    "/": ["./node_modules/@sparticuz/chromium/bin/**"],
-  },
+  // Chromium para a Vercel (coletor da Sodré). Os pacotes vão inteiros: eles leem arquivos
+  // por caminho montado em tempo de execução (browsers.json, binários), que o rastreador não vê.
+  outputFileTracingIncludes: Object.fromEntries(
+    ["/api/agendado", "/api/coletar", "/coletas", "/"].map((rota) => [
+      rota,
+      ["./node_modules/@sparticuz/chromium/**", "./node_modules/playwright-core/**"],
+    ]),
+  ),
   partialPrefetching: true,
   turbopack: {
     rules: {

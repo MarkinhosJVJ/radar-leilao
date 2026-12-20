@@ -25,7 +25,15 @@ export async function comNavegador<T>(dominio: string, fn: (abrir: (url: string)
     });
     const abrir = async (url: string) => {
       const page = await ctx.newPage();
-      await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });
+      const res = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });
+      // Site recusou (ex.: 403 da proteção contra robôs): erro claro, sem tentar contornar.
+      if (res && res.status() >= 400) {
+        throw new Error(
+          res.status() === 403 || res.status() === 429
+            ? `${dominio} recusou o acesso automático (HTTP ${res.status()}). Não é contornado: os lotes desta fonte entram por importação manual.`
+            : `${dominio} respondeu HTTP ${res.status()}.`,
+        );
+      }
       return page;
     };
     return await fn(abrir);
