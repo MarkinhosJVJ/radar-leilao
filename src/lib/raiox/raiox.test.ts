@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest";
+import { CONFIG_PADRAO, raioX, type LoteRaioX } from "./index";
+import { aceitaParcelamento, debitosFicamComArrematante, pracaAtual } from "./valores";
+
+const agora = new Date("2026-12-20T12:00:00");
+
+const base: LoteRaioX = {
+  titulo: "Honda City EXL 2018",
+  descricao: "Veículo Honda City EXL, placa final 3, ano 2018/2018, removido ao pátio do leiloeiro.",
+  textoEdital:
+    "Os débitos de IPVA e multas anteriores à arrematação sub-rogam-se no preço. Admite-se pagamento parcelado nos termos do art. 895 do CPC.",
+  cidade: "São Paulo",
+  uf: "SP",
+  anoModelo: 2018,
+  avaliacao: 60000,
+  data1aPraca: new Date("2026-12-10T14:00:00"),
+  lanceMinimo1a: 60000,
+  data2aPraca: new Date("2027-01-10T14:00:00"),
+  lanceMinimo2a: 36000,
+  fipeValor: 70000,
+  processo: "1005113-24.2014.8.26.0099",
+};
+
+const procOk = { status: "ok", situacao: "Em andamento", movimentacoes: [{ data: "10/12/2026", titulo: "Expedido edital de leilão" }] };
+
+describe("praça atual", () => {
+  it("2ª praça entre as datas", () => expect(pracaAtual(base, agora)).toBe("2a"));
+  it("1ª praça antes da primeira data", () => expect(pracaAtual(base, new Date("2026-12-01"))).toBe("1a"));
+  it("encerrado depois da segunda", () => expect(pracaAtual(base, new Date("2027-02-01"))).toBe("encerrado"));
+});
+
+describe("valores", () => {
+  const r = raioX(base, procOk, CONFIG_PADRAO, agora);
+  it("usa o lance mínimo da 2ª praça", () => {
+    expect(r.valores.lanceBase).toBe(36000);
+    expect(r.valores.origemLance).toMatch(/2ª praça/);
+  });
+  it("soma comissão de 5% e custos estimados", () => {
+    // 36000 + 1800 + 400 + 450
+    expect(r.valores.custoTotal).toBe(38650);
+  });
+  it("calcula desconto sobre a FIPE já com custos", () => {
+    expect(r.valores.descontoFipePct).toBeCloseTo(44.79, 1);
+  });
+  it("simula 25% de entrada e 30 parcelas", () => {
+    expect(r.valores.parcelamento).toMatchObject({ aceita: true, entrada: 9000, parcela: 900, desembolsoInicial: 10800 });
+  });
+  it("estima a revenda", () => {
+    // 70000*0,85 = 59500; lucro = 59500 - 38650 - 1000
+    expect(r.valores.revenda?.lucro).toBe(19850);
+  });
+  it("débitos sub-rogados não ficam com o arrematante", () => expect(r.valores.debitosFicam).toBe(false));
+  it("recomenda lote limpo com bom desconto", () => expect(r.veredito).toBe("recomendado"));
+});
+
+describe("riscos e veredito", () => {
+  it("não recomenda leilão de direitos sobre veículo financiado", () => {
+    const r = raioX(
+      { ...base, descricao: "Direitos do executado sobre o veículo Ford Fusion, alienado fiduciariamente ao Banco X." },
+      procOk,
+      CONFIG_PADRAO,
+      agora,
+    );
+    expect(r.veredito).toBe("nao_recomendado");
+    expect(r.riscos.map((x) => x.id)).toEqual(expect.arrayContaining(["direitos", "alienacao"]));
+    expect(r.resumo).toMatch(/riscos relevantes/);
+  });
+
+  it("não recomenda quando o processo mostra leilão suspenso", () => {
+    const proc = { status: "ok", movimentacoes: [{ data: "15/12/2026", titulo: "Decisão", texto: "Suspendo o leilão designado." }] };
+    expect(raioX(base, proc, CONFIG_PADRAO, agora).veredito).toBe("nao_recomendado");
+  });
+
+  it("pede atenção com embargos de terceiro", () => {
+    const proc = { status: "ok", movimentacoes: [{ data: "01/12/2026", titulo: "Juntada de Embargos de Terceiro" }] };
+    const r = raioX(base, proc, CONFIG_PADRAO, agora);
+    expect(r.veredito).toBe("atencao");
+    expect(r.riscos[0].id).toBe("embargos-terceiro");
+  });
+
+  it("ignora movimentações com mais de 2 anos", () => {
+    const proc = { status: "ok", movimentacoes: [{ data: "01/12/2020", titulo: "Embargos de terceiro" }] };
+    expect(raioX(base, proc, CONFIG_PADRAO, agora).riscos.some((r) => r.id === "embargos-terceiro")).toBe(false);
+  });
+
+  it("sucata é crítico, mas 'não é sucata' não", () => {
+    expect(raioX({ ...base, descricao: "Vendido como sucata" }, procOk, CONFIG_PADRAO, agora).veredito).toBe("nao_recomendado");
+    expect(raioX({ ...base, descricao: "Não é sucata, em bom estado" }, procOk, CONFIG_PADRAO, agora).veredito).toBe("recomendado");
+  });
+
+  it("ignora risco negado no texto", () => {
+    const proc = {
+      status: "ok",
+      movimentacoes: [{ data: "10/12/2026", titulo: "Decisão", texto: "A parte executada, embora intimada, não apresentou impugnação aos laudos." }],
+    };
+    expect(raioX(base, proc, CONFIG_PADRAO, agora).riscos.some((r) => r.id === "impugnacao")).toBe(false);
+    expect(raioX({ ...base, descricao: "Veículo sem sinistro, sem avarias." }, procOk, CONFIG_PADRAO, agora).riscos.map((r) => r.id)).not.toContain("sinistro");
+  });
+
+  it("sem número de processo pede atenção", () => {
+    expect(raioX({ ...base, processo: null }, null, CONFIG_PADRAO, agora).veredito).toBe("atencao");
+  });
+
+  it("sem FIPE pede atenção", () => {
+    expect(raioX({ ...base, fipeValor: null }, procOk, CONFIG_PADRAO, agora).veredito).toBe("atencao");
+  });
+
+  it("alerta preço vil abaixo de 50% da avaliação", () => {
+    const r = raioX({ ...base, lanceMinimo2a: 25000 }, procOk, CONFIG_PADRAO, agora);
+    expect(r.riscos.some((x) => x.id === "preco-vil")).toBe(true);
+  });
+
+  it("lance pretendido substitui o mínimo", () => {
+    const r = raioX({ ...base, ajustes: { lancePretendido: 40000 } }, procOk, CONFIG_PADRAO, agora);
+    expect(r.valores.lanceBase).toBe(40000);
+  });
+
+  it("nota maior para lote melhor", () => {
+    const bom = raioX(base, procOk, CONFIG_PADRAO, agora).nota;
+    const ruim = raioX({ ...base, descricao: "sem chave, avariado" }, procOk, CONFIG_PADRAO, agora).nota;
+    expect(bom).toBeGreaterThan(ruim);
+  });
+});
+
+describe("leitura do edital", () => {
+  it("débitos por conta do arrematante", () => {
+    expect(debitosFicamComArrematante("Eventuais débitos de IPVA e multas correrão por conta do arrematante.")).toBe(true);
+    expect(debitosFicamComArrematante("O arrematante arcará com os débitos de licenciamento.")).toBe(true);
+  });
+  it("edital silencioso", () => expect(debitosFicamComArrematante("Lance mínimo de 50%.")).toBeNull());
+  it("parcelamento", () => {
+    expect(aceitaParcelamento("Não será aceito pagamento parcelado.")).toBe(false);
+    expect(aceitaParcelamento("Pagamento somente à vista.")).toBe(false);
+    expect(aceitaParcelamento("Proposta de pagamento em até 30 parcelas.")).toBe(true);
+  });
+});
+
+describe("direitos sobre o veículo", () => {
+  it("'direitos sobre carro' é crítico e 'direitos (quitados)' é alto", async () => {
+    const { riscosDoLote } = await import("./riscos");
+    expect(riscosDoLote({ titulo: "Direitos sobre Carro Fiat Strada Freedom 2022/2022" } as never).map((r) => r.id)).toContain("direitos");
+    const q = riscosDoLote({ titulo: "x", descricao: "DIREITOS (QUITADOS) DO VEÍCULO VW/GOL CL MC" } as never);
+    expect(q.map((r) => r.id)).toEqual(expect.arrayContaining(["direitos-quitados"]));
+    expect(q.map((r) => r.id)).not.toContain("direitos");
+  });
+});

@@ -1,0 +1,42 @@
+"use client";
+import { useActionState } from "react";
+import { salvarConfiguracoes } from "@/app/acoes";
+import type { Config } from "@/lib/raiox";
+import { BotaoEnviar } from "./BotaoEnviar";
+
+const CAMPOS: { k: keyof Config; rotulo: string; ajuda: string; grupo: string }[] = [
+  { k: "orcamentoMaximo", rotulo: "Orçamento máximo (R$)", ajuda: "Custo total que você aceita pagar. 0 = sem limite.", grupo: "Seu bolso" },
+  { k: "entradaDisponivel", rotulo: "Dinheiro para a entrada (R$)", ajuda: "Quanto você tem para entrada + comissão. 0 = sem limite.", grupo: "Seu bolso" },
+  { k: "descontoMinimoPct", rotulo: "Desconto mínimo sobre a FIPE (%)", ajuda: "Abaixo disso o lote não fica verde.", grupo: "Critérios" },
+  { k: "vendaPctFipe", rotulo: "Revenda: quanto da FIPE você consegue (%)", ajuda: "Carro de leilão costuma vender entre 80% e 90% da FIPE.", grupo: "Critérios" },
+  { k: "comissaoPct", rotulo: "Comissão do leiloeiro (%)", ajuda: "Padrão do TJSP: 5% sobre o lance.", grupo: "Custos" },
+  { k: "custoRemocao", rotulo: "Remoção / guincho (R$)", ajuda: "Estimativa para tirar o carro do pátio.", grupo: "Custos" },
+  { k: "custoTransferencia", rotulo: "Transferência + vistoria (R$)", ajuda: "Taxas do Detran-SP e vistoria.", grupo: "Custos" },
+  { k: "custoPreparacao", rotulo: "Preparação para revenda (R$)", ajuda: "Limpeza, pneus, pequenos reparos.", grupo: "Custos" },
+  { k: "entradaPct", rotulo: "Entrada do parcelamento (%)", ajuda: "Mínimo legal: 25% (art. 895).", grupo: "Parcelamento" },
+  { k: "parcelas", rotulo: "Número de parcelas", ajuda: "Máximo legal: 30.", grupo: "Parcelamento" },
+];
+
+export function FormConfig({ cfg }: { cfg: Config }) {
+  const [estado, acao] = useActionState(salvarConfiguracoes, undefined);
+  const grupos = [...new Set(CAMPOS.map((c) => c.grupo))];
+  return (
+    <form action={acao} className="space-y-6">
+      {grupos.map((g) => (
+        <fieldset key={g} className="cartao grid gap-4 p-5 sm:grid-cols-2">
+          <legend className="px-1 font-semibold">{g}</legend>
+          {CAMPOS.filter((c) => c.grupo === g).map((c) => (
+            <div key={c.k}>
+              <label className="rotulo" htmlFor={c.k}>{c.rotulo}</label>
+              <input id={c.k} name={c.k} inputMode="decimal" defaultValue={cfg[c.k]} className="campo" />
+              <p className="mt-1 text-xs text-slate-500">{c.ajuda}</p>
+            </div>
+          ))}
+        </fieldset>
+      ))}
+      {estado?.erro && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{estado.erro}</p>}
+      {estado?.ok && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{estado.ok}</p>}
+      <BotaoEnviar>Salvar configurações</BotaoEnviar>
+    </form>
+  );
+}

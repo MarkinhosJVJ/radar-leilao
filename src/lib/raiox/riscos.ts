@@ -1,0 +1,426 @@
+import { normalizar, trecho } from "./texto";
+import type { Config, LoteRaioX, Nivel, ProcessoRaioX, Risco, Valores } from "./tipos";
+
+type Regra = {
+  id: string;
+  nivel: Nivel;
+  titulo: string;
+  detalhe: string;
+  padrao: RegExp;
+  /** Padrão que, se presente, anula a regra (ex.: "não é sucata"). */
+  excecao?: RegExp;
+};
+
+/** Regras aplicadas à descrição do lote e ao texto do edital (já sem acentos). */
+export const REGRAS_LOTE: Regra[] = [
+  {
+    id: "direitos",
+    nivel: "critico",
+    titulo: "Leilão só dos direitos sobre o veículo",
+    detalhe:
+      "O lote vende os direitos do devedor (ex.: carro financiado), não o carro livre. Você pode ter que quitar o financiamento para ficar com ele.",
+    padrao: /direitos? (do executado|do devedor|aquisitivos?|que o executado|sobre (o |a )?(veiculo|carro|automovel|caminhonete|bem)|decorrentes)/,
+    excecao: /direitos? \(?quitad/,
+  },
+  {
+    id: "direitos-quitados",
+    nivel: "alto",
+    titulo: "Direitos quitados sobre o veículo",
+    detalhe:
+      "O lote vende direitos de um financiamento que consta como quitado. O carro ainda pode estar em nome do banco: confirme a baixa do gravame e a transferência antes do lance.",
+    padrao: /direitos? \(?quitad\w*\)? (do|sobre)/,
+  },
+  {
+    id: "alienacao",
+    nivel: "alto",
+    titulo: "Alienação fiduciária / financiamento",
+    detalhe:
+      "Há registro de alienação fiduciária ou financiamento. Confirme no edital se o credor foi intimado e quem quita o saldo.",
+    padrao: /alienacao fiduciaria|alienado fiduciariamente|gravame|arrendamento mercantil|leasing/,
+  },
+  {
+    id: "sucata",
+    nivel: "critico",
+    titulo: "Sucata ou baixa permanente",
+    detalhe: "Veículo vendido como sucata ou com baixa: não volta a circular.",
+    padrao: /\bsucata\b|baixa permanente|baixado definitivamente|sem direito a documentacao|nao documentavel/,
+    excecao: /nao (e|se trata de) sucata/,
+  },
+  {
+    id: "sinistro",
+    nivel: "alto",
+    titulo: "Histórico de sinistro",
+    detalhe: "Menção a sinistro, média ou grande monta. Desvaloriza na revenda e pode ter restrição.",
+    padrao: /sinistr|media monta|grande monta|perda total|recuperado de (furto|roubo)|indenizado/,
+  },
+  {
+    id: "adulteracao",
+    nivel: "critico",
+    titulo: "Chassi ou motor com suspeita de adulteração",
+    detalhe: "Remarcação ou adulteração impede o licenciamento até regularização.",
+    padrao: /(chassi|motor)[^.]{0,30}(remarcad|adulterad|suprimid|ilegivel|divergen)/,
+  },
+  {
+    id: "nao-localizado",
+    nivel: "critico",
+    titulo: "Veículo não localizado ou não removido",
+    detalhe: "O bem pode não estar disponível para entrega. Risco de pagar e não receber o carro.",
+    padrao: /(veiculo|bem) nao (localizado|encontrado|removido)|nao foi (localizado|removido)|paradeiro desconhecido/,
+  },
+  {
+    id: "com-executado",
+    nivel: "alto",
+    titulo: "Carro em poder do devedor",
+    detalhe:
+      "O carro está com o executado (depositário), não em pátio. A entrega depende de ordem judicial e pode demorar.",
+    padrao: /em poder do (executado|devedor|depositario)|depositario[^.]{0,40}(executado|devedor)|executado[^.]{0,30}(fiel )?depositario/,
+  },
+  {
+    id: "debitos-arrematante",
+    nivel: "alto",
+    titulo: "Débitos ficam com quem arremata",
+    detalhe: "O edital diz que IPVA, multas ou outros débitos são por sua conta. Consulte o valor no Detran antes do lance.",
+    padrao:
+      /(debitos?|ipva|multas?|licenciamento|tributos?)[^.]{0,120}(por conta|a cargo|de responsabilidade|sob responsabilidade)[^.]{0,30}(do |pelo )?arrematante/,
+  },
+  {
+    id: "mecanica",
+    nivel: "alto",
+    titulo: "Problema mecânico grave",
+    detalhe: "Menção a motor fundido, sem motor ou que não funciona.",
+    padrao: /sem motor|motor (fundido|travado|batido)|nao (funciona|liga|da partida)|desmontad|sem cambio|para reparo/,
+  },
+  {
+    id: "avarias",
+    nivel: "medio",
+    titulo: "Avarias declaradas",
+    detalhe: "O lote menciona avarias, amassados ou peças faltando. Veja as fotos e, se der, visite.",
+    padrao: /avariad|amassad|faltando pecas|sem pecas|pecas faltantes|batid[oa]|danificad|quebrad/,
+  },
+  {
+    id: "sem-chave",
+    nivel: "medio",
+    titulo: "Sem chave",
+    detalhe: "Chave não acompanha o veículo. Some o custo de uma chave codificada.",
+    padrao: /sem (a )?chaves?|chaves? nao (localizada|encontrada|acompanha)/,
+  },
+  {
+    id: "sem-documento",
+    nivel: "alto",
+    titulo: "Sem documento (CRV/CRLV)",
+    detalhe: "Documento não acompanha. A transferência depende de ofício do juízo.",
+    padrao: /sem (o )?(documento|crv|crlv|dut)|documento nao (localizado|acompanha)/,
+  },
+  {
+    id: "sem-visitacao",
+    nivel: "medio",
+    titulo: "Sem visitação",
+    detalhe: "Não é possível ver o carro antes do lance.",
+    padrao: /(nao (sera|e) (permitida|possivel) (a )?visita|sem visitacao|visitacao nao (permitida|autorizada))/,
+  },
+  {
+    id: "restricao",
+    nivel: "info",
+    titulo: "Restrições judiciais (RENAJUD)",
+    detalhe:
+      "Há bloqueios judiciais registrados. Normalmente o juízo manda baixar após a arrematação, mas confirme no edital.",
+    padrao: /renajud|restricao (judicial|administrativa)|bloqueio judicial|restricoes/,
+  },
+  {
+    id: "estado",
+    nivel: "info",
+    titulo: "Vendido no estado em que se encontra",
+    detalhe: "Sem garantia de funcionamento. Padrão em leilão, mas pese a falta de vistoria.",
+    padrao: /no estado (em )?que se encontra/,
+  },
+];
+
+/** Regras aplicadas às movimentações do processo no e-SAJ. */
+export const REGRAS_PROCESSO: Regra[] = [
+  {
+    id: "leilao-suspenso",
+    nivel: "critico",
+    titulo: "Leilão suspenso ou cancelado no processo",
+    detalhe: "Há decisão suspendendo ou cancelando a hasta. Confirme antes de qualquer lance.",
+    padrao:
+      /(suspend|suspens|cancel|sust)\w*[^.]{0,40}(leilao|hasta|praca|alienacao)|(leilao|hasta|praca)[^.]{0,30}(suspens|cancelad|sustad)/,
+  },
+  {
+    id: "acordo",
+    nivel: "alto",
+    titulo: "Acordo, pagamento ou extinção da execução",
+    detalhe: "Se a dívida foi paga ou houve acordo, o leilão pode ser cancelado mesmo depois do lance.",
+    padrao:
+      /homolog\w* (o )?acordo|acordo (entre as partes|celebrado|homologado)|remicao|extincao da execucao|extingo|julgo extint|satisfacao da obrigacao|pagamento integral/,
+  },
+  {
+    id: "embargos-terceiro",
+    nivel: "alto",
+    titulo: "Embargos de terceiro",
+    detalhe: "Alguém de fora do processo diz ser dono do bem. A arrematação pode ser desfeita.",
+    padrao: /embargos de terceiro/,
+  },
+  {
+    id: "efeito-suspensivo",
+    nivel: "alto",
+    titulo: "Recurso com efeito suspensivo",
+    detalhe: "Há pedido ou decisão de efeito suspensivo. A execução pode parar.",
+    padrao: /efeito suspensivo/,
+  },
+  {
+    id: "falencia",
+    nivel: "alto",
+    titulo: "Falência ou recuperação judicial do devedor",
+    detalhe: "Bens do devedor podem ser atraídos para o juízo universal e a venda, suspensa.",
+    padrao: /recuperacao judicial|falencia|juizo universal/,
+  },
+  {
+    id: "agravo",
+    nivel: "medio",
+    titulo: "Agravo de instrumento",
+    detalhe: "Há recurso em andamento contra decisão do processo. Veja se discute a penhora ou o leilão.",
+    padrao: /agravo de instrumento/,
+  },
+  {
+    id: "impugnacao",
+    nivel: "medio",
+    titulo: "Impugnação ou nulidade discutida",
+    detalhe: "Há impugnação à penhora, avaliação ou arrematação.",
+    padrao: /impugnacao|nulidade|excecao de pre-?executividade/,
+  },
+];
+
+/** Termos logo antes do achado que o anulam: "não apresentou impugnação", "sem sinistro". */
+const NEGACAO = /(nao (apresent\w*|houve|ha|consta\w*|opos|ofereceu|interpos)|sem|inexist\w*( de)?|ausencia de|nenhum\w*|decorrido o prazo (para|sem))\s+(\w+\s+){0,2}$/;
+
+function aplicar(regras: Regra[], texto: string, fonte: Risco["fonte"]): Risco[] {
+  const out: Risco[] = [];
+  for (const r of regras) {
+    if (r.excecao && r.excecao.test(texto)) continue;
+    const re = new RegExp(r.padrao.source, "g");
+    for (const m of texto.matchAll(re)) {
+      const antes = texto.slice(Math.max(0, m.index - 45), m.index);
+      // Regras que já começam com "sem"/"não" (ex.: "sem chave") não passam pela negação.
+      if (!/^(sem|nao)\b/.test(m[0]) && NEGACAO.test(antes)) continue;
+      out.push({ id: r.id, nivel: r.nivel, titulo: r.titulo, detalhe: r.detalhe, fonte, trecho: trecho(texto, m.index) });
+      break;
+    }
+  }
+  return out;
+}
+
+const DIA = 86_400_000;
+
+export function riscosDoLote(lote: LoteRaioX): Risco[] {
+  const desc = normalizar(lote.descricao);
+  const edital = normalizar(lote.textoEdital);
+  const doLote = aplicar(REGRAS_LOTE, [normalizar(lote.titulo), desc].join(" . "), "lote");
+  const ids = new Set(doLote.map((r) => r.id));
+  const doEdital = aplicar(REGRAS_LOTE, edital, "edital").filter((r) => !ids.has(r.id));
+  return [...doLote, ...doEdital];
+}
+
+export function riscosDoProcesso(proc: ProcessoRaioX | null, temNumero: boolean, agora: Date): Risco[] {
+  if (!temNumero) {
+    return [
+      {
+        id: "sem-processo",
+        nivel: "alto",
+        titulo: "Número do processo não informado",
+        detalhe: "Sem o número não dá para conferir o andamento. Todo leilão judicial oficial informa o processo.",
+        fonte: "processo",
+      },
+    ];
+  }
+  if (!proc) {
+    return [
+      {
+        id: "processo-pendente",
+        nivel: "medio",
+        titulo: "Processo ainda não consultado",
+        detalhe: "Clique em \"Atualizar processo\" para buscar o andamento no e-SAJ.",
+        fonte: "processo",
+      },
+    ];
+  }
+  if (proc.status !== "ok") {
+    const msg: Record<string, string> = {
+      nao_encontrado: "O número não foi encontrado no e-SAJ do TJSP. Pode ser de outro tribunal ou estar digitado errado.",
+      segredo: "Processo em segredo de justiça: o andamento não é público.",
+      eproc: "Processo tramita no eproc do TJSP, que ainda não é consultado automaticamente. Confira no site do eproc.",
+      erro: "Não foi possível consultar o e-SAJ agora. Tente atualizar mais tarde.",
+    };
+    return [
+      {
+        id: `processo-${proc.status}`,
+        nivel: proc.status === "nao_encontrado" ? "alto" : "medio",
+        titulo: "Andamento do processo não verificado",
+        detalhe: msg[proc.status] ?? msg.erro,
+        fonte: "processo",
+      },
+    ];
+  }
+
+  const out: Risco[] = [];
+  // Só olhamos os últimos 2 anos de movimentação: o que é antigo costuma já estar resolvido.
+  const recentes = proc.movimentacoes.filter((m) => {
+    const d = parseDataBR(m.data);
+    return !d || agora.getTime() - d.getTime() < 730 * DIA;
+  });
+  const texto = normalizar(recentes.map((m) => `${m.titulo}. ${m.texto ?? ""}`).join(" | "));
+  out.push(...aplicar(REGRAS_PROCESSO, texto, "processo"));
+
+  const sit = normalizar(proc.situacao);
+  if (/suspens|extint|arquivad|baixad/.test(sit)) {
+    out.push({
+      id: "situacao",
+      nivel: "critico",
+      titulo: `Processo ${proc.situacao}`,
+      detalhe: "A situação do processo no e-SAJ indica que a execução não está ativa.",
+      fonte: "processo",
+    });
+  }
+
+  const ultima = proc.movimentacoes.map((m) => parseDataBR(m.data)).find(Boolean);
+  if (ultima && agora.getTime() - ultima.getTime() > 180 * DIA) {
+    out.push({
+      id: "parado",
+      nivel: "info",
+      titulo: "Processo parado há mais de 6 meses",
+      detalhe: "Processos lentos tendem a demorar mais para liberar o carro depois do arremate.",
+      fonte: "processo",
+    });
+  }
+  return out;
+}
+
+export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora: Date): Risco[] {
+  const out: Risco[] = [];
+  if (!lote.fipeValor) {
+    out.push({
+      id: "sem-fipe",
+      nivel: "medio",
+      titulo: "Sem referência FIPE",
+      detalhe: "Sem a FIPE não dá para medir o desconto. Vincule o modelo na tabela FIPE.",
+      fonte: "valores",
+    });
+  } else if (v.descontoFipePct != null) {
+    if (v.descontoFipePct < 0) {
+      out.push({
+        id: "acima-fipe",
+        nivel: "alto",
+        titulo: "Custo total acima da FIPE",
+        detalhe: "Somando lance, comissão e custos, sai mais caro que um carro de loja.",
+        fonte: "valores",
+      });
+    } else if (v.descontoFipePct < cfg.descontoMinimoPct) {
+      out.push({
+        id: "desconto-baixo",
+        nivel: "medio",
+        titulo: `Desconto abaixo de ${cfg.descontoMinimoPct}%`,
+        detalhe: "Com os riscos de leilão, o desconto não compensa tanto.",
+        fonte: "valores",
+      });
+    }
+  }
+  if (v.lanceBase == null) {
+    out.push({
+      id: "sem-lance",
+      nivel: "medio",
+      titulo: "Lance mínimo não informado",
+      detalhe: "Informe o lance mínimo da 2ª praça para calcular o custo.",
+      fonte: "valores",
+    });
+  }
+  if (lote.avaliacao && lote.lanceMinimo2a && lote.lanceMinimo2a < lote.avaliacao * 0.5) {
+    out.push({
+      id: "preco-vil",
+      nivel: "medio",
+      titulo: "Lance mínimo abaixo de 50% da avaliação",
+      detalhe:
+        "Abaixo de 50% é considerado preço vil (art. 891 do CPC), salvo se o juiz fixou outro mínimo. A arrematação pode ser contestada.",
+      fonte: "valores",
+    });
+  }
+  if (v.debitosFicam === null) {
+    out.push({
+      id: "debitos-indefinidos",
+      nivel: "info",
+      titulo: "Edital não diz quem paga os débitos",
+      detalhe:
+        "Pela regra geral os débitos de IPVA e multas anteriores são pagos com o valor do leilão, mas leia o edital e consulte o Detran.",
+      fonte: "valores",
+    });
+  }
+  if (v.praca === "encerrado") {
+    out.push({
+      id: "encerrado",
+      nivel: "info",
+      titulo: "Leilão encerrado",
+      detalhe: "A data da 2ª praça já passou.",
+      fonte: "valores",
+    });
+  } else if (v.praca === "1a") {
+    out.push({
+      id: "primeira-praca",
+      nivel: "info",
+      titulo: "Ainda em 1ª praça",
+      detalhe: "Se não houver lance na 1ª, o carro volta na 2ª praça com lance mínimo menor.",
+      fonte: "valores",
+    });
+  }
+  if (cfg.orcamentoMaximo && v.custoTotal && v.custoTotal > cfg.orcamentoMaximo) {
+    out.push({
+      id: "orcamento",
+      nivel: "info",
+      titulo: "Acima do seu orçamento",
+      detalhe: `Custo total maior que o seu limite de ${cfg.orcamentoMaximo.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.`,
+      fonte: "valores",
+    });
+  }
+  if (cfg.entradaDisponivel && v.parcelamento && v.parcelamento.desembolsoInicial > cfg.entradaDisponivel) {
+    out.push({
+      id: "entrada",
+      nivel: "info",
+      titulo: "Entrada maior que o disponível",
+      detalhe: "Entrada de 25% + comissão passa do que você separou para a entrada.",
+      fonte: "valores",
+    });
+  }
+  if (v.parcelamento?.aceita === false) {
+    out.push({
+      id: "a-vista",
+      nivel: "info",
+      titulo: "Só à vista",
+      detalhe: "O edital não aceita parcelamento pelo art. 895.",
+      fonte: "edital",
+    });
+  }
+  const ano = lote.anoModelo ?? lote.anoFabricacao;
+  if (ano && agora.getFullYear() - ano > 15) {
+    out.push({
+      id: "antigo",
+      nivel: "info",
+      titulo: "Veículo com mais de 15 anos",
+      detalhe: "Peças e revenda mais difíceis.",
+      fonte: "lote",
+    });
+  }
+  if (lote.uf && lote.uf.toUpperCase() !== "SP") {
+    out.push({
+      id: "fora-sp",
+      nivel: "info",
+      titulo: "Carro fora de SP",
+      detalhe: "Some transporte e transferência interestadual.",
+      fonte: "lote",
+    });
+  }
+  return out;
+}
+
+/** Aceita "dd/mm/aaaa" (com ou sem hora). */
+export function parseDataBR(s: string | null | undefined): Date | null {
+  const m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(s ?? "");
+  if (!m) return null;
+  return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+}

@@ -1,0 +1,40 @@
+import type { Extraido } from "@/lib/importar/extrair";
+
+/** O que a listagem de um leiloeiro já mostra de cada lote (antes de abrir a página). */
+export type Resumo = {
+  idExterno: string;
+  url: string;
+  titulo: string;
+  judicial: boolean;
+  cidade?: string;
+  uf?: string;
+  foto?: string;
+  /** Datas e valores das praças, quando aparecem na listagem. */
+  campos?: Extraido;
+};
+
+/** Lote completo, pronto para gravar. */
+export type LoteColetado = {
+  idExterno: string;
+  url: string;
+  titulo: string;
+  descricao: string;
+  textoEdital?: string;
+  fotos: string[];
+  editalUrl?: string;
+  localGuarda?: string;
+  campos: Extraido;
+  /** Para agregadores (Publicjud): o leiloeiro de verdade do lote. */
+  leiloeiro?: { slug: string; nome: string; site: string };
+};
+
+/** Um coletor automático de um site de leilões. */
+export type Conector = {
+  slug: string;
+  nome: string;
+  site: string;
+  /** Lista os lotes de carros abertos no site. */
+  listar(): Promise<Resumo[]>;
+  /** Abre a página do lote (ou edital) e devolve o(s) veículo(s). */
+  detalhar(r: Resumo): Promise<LoteColetado[]>;
+};

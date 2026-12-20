@@ -1,0 +1,123 @@
+import type { AjustesLote, Movimentacao } from "@/lib/db/schema";
+
+/** Configuração pessoal usada nos cálculos. Tudo editável na tela de configurações. */
+export type Config = {
+  /** Comissão do leiloeiro (%). No TJSP o padrão é 5% sobre o lance. */
+  comissaoPct: number;
+  /** Transferência no Detran-SP + vistoria (estimativa, R$). */
+  custoTransferencia: number;
+  /** Remoção / guincho do pátio (estimativa, R$). */
+  custoRemocao: number;
+  /** Preparação para revenda: limpeza, pequenos reparos (R$). */
+  custoPreparacao: number;
+  /** Por quanto da FIPE dá para revender um carro de leilão (%). */
+  vendaPctFipe: number;
+  /** Desconto mínimo sobre a FIPE para recomendar (%). */
+  descontoMinimoPct: number;
+  /** Entrada mínima do art. 895 do CPC (%). */
+  entradaPct: number;
+  /** Número de parcelas do art. 895 (até 30). */
+  parcelas: number;
+  /** Quanto você pode gastar no total (R$). 0 = sem limite. */
+  orcamentoMaximo: number;
+  /** Quanto você tem para a entrada (R$). 0 = sem limite. */
+  entradaDisponivel: number;
+};
+
+export const CONFIG_PADRAO: Config = {
+  comissaoPct: 5,
+  custoTransferencia: 450,
+  custoRemocao: 400,
+  custoPreparacao: 1000,
+  vendaPctFipe: 85,
+  descontoMinimoPct: 20,
+  entradaPct: 25,
+  parcelas: 30,
+  orcamentoMaximo: 0,
+  entradaDisponivel: 0,
+};
+
+/** O mínimo do lote que o raio-X precisa. Bate com a tabela `lotes`. */
+export type LoteRaioX = {
+  titulo: string;
+  descricao?: string | null;
+  textoEdital?: string | null;
+  cidade?: string | null;
+  uf?: string | null;
+  anoModelo?: number | null;
+  anoFabricacao?: number | null;
+  avaliacao?: number | null;
+  data1aPraca?: Date | null;
+  lanceMinimo1a?: number | null;
+  data2aPraca?: Date | null;
+  lanceMinimo2a?: number | null;
+  lanceAtual?: number | null;
+  comissaoPct?: number | null;
+  aceitaParcelamento?: boolean | null;
+  fipeValor?: number | null;
+  processo?: string | null;
+  ajustes?: AjustesLote | null;
+};
+
+export type ProcessoRaioX = {
+  status: string;
+  situacao?: string | null;
+  classe?: string | null;
+  movimentacoes: Movimentacao[];
+};
+
+export type Nivel = "critico" | "alto" | "medio" | "info";
+
+export type Risco = {
+  id: string;
+  nivel: Nivel;
+  titulo: string;
+  detalhe: string;
+  fonte: "lote" | "edital" | "processo" | "valores";
+  /** Trecho do texto que disparou o alerta. */
+  trecho?: string;
+};
+
+export type Custo = { nome: string; valor: number; estimado: boolean };
+
+export type Praca = "1a" | "2a" | "encerrado" | "indefinida";
+
+export type Valores = {
+  praca: Praca;
+  /** Lance usado nas contas e de onde ele veio. */
+  lanceBase: number | null;
+  origemLance: string;
+  lanceMinimoVigente: number | null;
+  comissao: number | null;
+  custos: Custo[];
+  custoTotal: number | null;
+  descontoFipePct: number | null;
+  economia: number | null;
+  pctAvaliacao: number | null;
+  /** Débitos ficam com quem arremata? null = edital não diz. */
+  debitosFicam: boolean | null;
+  parcelamento: {
+    aceita: boolean | null;
+    entrada: number;
+    parcela: number;
+    parcelas: number;
+    /** Valor à vista na arrematação: entrada + comissão. */
+    desembolsoInicial: number;
+  } | null;
+  revenda: {
+    vendaEstimada: number;
+    lucro: number;
+    margemPct: number;
+  } | null;
+};
+
+export type Veredito = "recomendado" | "atencao" | "nao_recomendado";
+
+export type RaioX = {
+  valores: Valores;
+  riscos: Risco[];
+  veredito: Veredito;
+  resumo: string;
+  /** 0 a 100, para ordenar oportunidades. */
+  nota: number;
+};
