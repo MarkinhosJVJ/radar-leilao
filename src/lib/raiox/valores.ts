@@ -19,14 +19,16 @@ export function pracaAtual(lote: LoteRaioX, agora: Date): Praca {
  * O lote entra no radar? Foco é a 2ª praça:
  * - 2ª praça ou praça única: sempre;
  * - 1ª praça com a 2ª já marcada: sim (é oportunidade de 2ª praça que vem aí);
- * - só 1ª praça: apenas com desconto sobre a FIPE de pelo menos `desconto1aPracaPct`;
+ * - só 1ª praça: com desconto sobre a FIPE de pelo menos `desconto1aPracaPct`, ou sem FIPE
+ *   ainda (não dá para medir, então não descarta: pode ser uma ótima oportunidade);
  * - encerrado: não. Sem datas (importado à mão, incompleto): sim, para você completar.
  */
 export function entraNoRadar(lote: LoteRaioX, v: Valores, cfg: Config): boolean {
   if (v.praca === "encerrado") return false;
   if (v.praca !== "1a") return true;
   if (lote.data2aPraca || lote.lanceMinimo2a) return true;
-  return v.descontoFipePct != null && v.descontoFipePct >= cfg.desconto1aPracaPct;
+  if (v.descontoFipePct == null) return true;
+  return v.descontoFipePct >= cfg.desconto1aPracaPct;
 }
 
 /**

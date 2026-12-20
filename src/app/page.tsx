@@ -73,7 +73,7 @@ export default async function Radar({ searchParams }: PageProps<"/">) {
         <div>
           <label className="rotulo" htmlFor="praca">Praça</label>
           <select id="praca" name="praca" defaultValue={f.praca ?? "radar"} className="campo">
-            <option value="radar">Radar: 2ª praça, única e 1ª com bom desconto</option>
+            <option value="radar">Radar: 2ª praça, única, 1ª com bom desconto ou sem FIPE</option>
             <option value="abertos">Todos em aberto</option>
             <option value="2a">Só 2ª praça</option>
             <option value="todos">Todos (inclui encerrados)</option>

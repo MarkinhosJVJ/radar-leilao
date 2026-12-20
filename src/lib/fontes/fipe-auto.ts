@@ -8,8 +8,13 @@ export type AlvoFipe = {
   marca?: string | null;
   modelo?: string | null;
   titulo?: string | null;
+  descricao?: string | null;
   anoModelo?: number | null;
+  anoFabricacao?: number | null;
+  chassi?: string | null;
   combustivel?: string | null;
+  /** Avaliação judicial: desempata quando o ano é incerto (ex.: chassi "K" = 1989 ou 2019). */
+  avaliacao?: number | null;
 };
 
 const tokens = (s: string) =>
@@ -18,6 +23,8 @@ const tokens = (s: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/(\d)\.(\d)/g, "$1_$2")
+    // "F-1000", "F 1000", "S-10" -> "f1000", "s10" (a FIPE e os leiloeiros escrevem de jeitos diferentes).
+    .replace(/\b([a-z])[\s-](\d{2,4})\b/g, "$1$2")
     .replace(/(\d)(mt|at|aut|mec)\b/g, "$1 $2")
     .split(/[^a-z0-9_]+/)
     .map((x) => x.replace("_", "."))
@@ -39,11 +46,16 @@ export function escolherMarca(lista: Opcao[], marca: string): Opcao | undefined 
  * Ordena modelos da FIPE pela semelhança com o lote. O 1º termo do modelo é obrigatório;
  * termos fortes do modelo (palavras de 4+ letras, como "Evoque") também, quando a FIPE os tem.
  */
+/** Palavras que vêm antes do nome do modelo e que a FIPE não usa ("NOVA SAVEIRO"). */
+const ANTES_DO_MODELO = new Set(["nova", "novo", "new", "carro", "veiculo", "automovel", "caminhonete", "utilitario"]);
+
 export function rankearModelos(lista: Opcao[], modelo: string, titulo = "", combustivel = "", ano?: number | null): Opcao[] {
-  const tm = tokens(modelo);
-  const base = tm[0];
+  const tm = tokens(modelo).filter((x) => !ANTES_DO_MODELO.has(x));
+  const todosNomes = lista.map((m) => ({ m, t: tokens(m.nome) }));
+  // O nome do modelo é o 1º termo que a FIPE conhece (até o 3º, para pular sobras como "RB").
+  const base = tm.slice(0, 3).find((x) => todosNomes.some((n) => n.t.includes(x)));
   if (!base) return [];
-  let comBase = lista.map((m) => ({ m, t: tokens(m.nome) })).filter((x) => x.t.includes(base));
+  let comBase = todosNomes.filter((x) => x.t.includes(base));
   // Termo forte = a palavra mais rara do modelo que separa uma família (ex.: "evoque" entre os Range Rover).
   const conta = (x: string) => comBase.filter((c) => c.t.includes(x)).length;
   const forte = tm
@@ -86,24 +98,74 @@ export function escolherAno(lista: Opcao[], ano: number, combustivel?: string | 
   return doAno.find((a) => quer.test(a.nome)) ?? doAno[0];
 }
 
+/** Letras do 10º caractere do chassi (ano do modelo), ciclo de 30 anos a partir de 1980. */
+const CODIGO_ANO = "ABCDEFGHJKLMNPRSTVWXY123456789";
+
+/** Anos possíveis do modelo pelo chassi, do mais recente ao mais antigo. */
+export function anosDoChassi(chassi: string | null | undefined, anoAtual = new Date().getFullYear()): number[] {
+  const c = (chassi ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (c.length !== 17) return [];
+  const i = CODIGO_ANO.indexOf(c[9]);
+  if (i < 0) return [];
+  return [1980 + i + 30, 1980 + i].filter((a) => a >= 1950 && a <= anoAtual);
+}
+
+/**
+ * Anos a tentar na FIPE, em grupos: primeiro os certos, depois os aproximados.
+ * Dentro de um grupo, se mais de um ano existir, fica o valor mais perto da avaliação.
+ */
+export function gruposDeAnos(l: AlvoFipe, anoAtual = new Date().getFullYear()): number[][] {
+  if (l.anoModelo) return [[l.anoModelo], [l.anoModelo - 1, l.anoModelo + 1].filter((a) => a <= anoAtual + 1)];
+  if (l.anoFabricacao) return [[l.anoFabricacao + 1, l.anoFabricacao].filter((a) => a <= anoAtual + 1)];
+  const doChassi = anosDoChassi(l.chassi, anoAtual);
+  return doChassi.length ? [doChassi] : [];
+}
+
+/** "marca/modelo VW/GOL CL 1.6 MI," ou "modelo FORD F 1000," na descrição do lote. */
+export function modeloDaDescricao(descricao: string | null | undefined): string {
+  const d = descricao ?? "";
+  const m =
+    /marca\s*\/\s*modelo:?\s*[\wÀ-ú.-]+\s*\/\s*([^,;\n]+)/i.exec(d) ?? /\bmodelo:?\s+([^,;\n]+)/i.exec(d);
+  return m ? m[1].trim().slice(0, 80) : "";
+}
+
+export function maisPerto(valores: ValorFipe[], avaliacao?: number | null): ValorFipe | null {
+  if (!valores.length) return null;
+  if (!avaliacao) return valores[0];
+  return [...valores].sort((a, b) => Math.abs(a.valor - avaliacao) - Math.abs(b.valor - avaliacao))[0];
+}
+
 export async function fipeAutomatica(l: AlvoFipe): Promise<ValorFipe | null> {
-  if (!l.marca || !l.modelo || !l.anoModelo) return null;
+  const grupos = gruposDeAnos(l);
+  if (!l.marca || !l.modelo || !grupos.length) return null;
   cacheMarcas.lista ??= await marcas();
   const marca = escolherMarca(cacheMarcas.lista, l.marca);
   if (!marca) return null;
   if (!cacheModelos.has(marca.codigo)) cacheModelos.set(marca.codigo, await modelos(marca.codigo));
+  // Sem os anos do título ("14/15"), que só atrapalham a comparação.
+  const dicas = [l.titulo ?? "", modeloDaDescricao(l.descricao)].join(" ").replace(/\b\d{2,4}\s*\/\s*\d{2,4}\b/g, " ");
   const candidatos = rankearModelos(
     cacheModelos.get(marca.codigo)!,
     l.modelo,
-    l.titulo ?? "",
+    dicas,
     l.combustivel ?? "",
-    l.anoModelo,
+    grupos[0][0],
   ).slice(0, 40);
-  for (const m of candidatos) {
-    const chave = `${marca.codigo}/${m.codigo}`;
-    if (!cacheAnos.has(chave)) cacheAnos.set(chave, await anos(marca.codigo, m.codigo));
-    const ano = escolherAno(cacheAnos.get(chave)!, l.anoModelo, l.combustivel);
-    if (ano) return valor(marca.codigo, m.codigo, ano.codigo);
+  for (const grupo of grupos) {
+    const achados: ValorFipe[] = [];
+    for (const anoAlvo of grupo) {
+      for (const m of candidatos) {
+        const chave = `${marca.codigo}/${m.codigo}`;
+        if (!cacheAnos.has(chave)) cacheAnos.set(chave, await anos(marca.codigo, m.codigo));
+        const ano = escolherAno(cacheAnos.get(chave)!, anoAlvo, l.combustivel);
+        if (ano) {
+          achados.push(await valor(marca.codigo, m.codigo, ano.codigo));
+          break;
+        }
+      }
+    }
+    const melhor = maisPerto(achados, l.avaliacao);
+    if (melhor) return melhor;
   }
   return null;
 }

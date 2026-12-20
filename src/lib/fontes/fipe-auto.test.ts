@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escolherAno, escolherMarca, rankearModelos } from "./fipe-auto";
+import { anosDoChassi, escolherAno, escolherMarca, gruposDeAnos, maisPerto, modeloDaDescricao, rankearModelos } from "./fipe-auto";
 
 const o = (codigo: string, nome: string) => ({ codigo, nome });
 
@@ -40,5 +40,47 @@ describe("FIPE automática: câmbio e motor", () => {
   it("separa 1.0MT em motor e câmbio manual", () => {
     const l = [o("1", "ONIX HATCH LT 1.4 8V FlexPower 5p Aut."), o("2", "ONIX HATCH LT 1.0 8V FlexPower 5p Mec."), o("3", "ONIX HATCH LT 1.4 8V FlexPower 5p Mec.")];
     expect(rankearModelos(l, "Onix 1.0MT LT", "", "", 2015)[0].codigo).toBe("2");
+  });
+});
+
+describe("FIPE automática: lotes difíceis", () => {
+  it("ignora 'Nova'/'New' antes do modelo (NOVA SAVEIRO)", () => {
+    const l = [o("1", "Saveiro Robust 1.6 Total Flex 8V CS"), o("2", "Golf GTi"), o("3", "New Beetle 2.0")];
+    expect(rankearModelos(l, "NOVA SAVEIRO RB MBVS", "", "flex", 2019)[0].codigo).toBe("1");
+    expect(rankearModelos(l, "New Beetle", "", "", 2010)[0].codigo).toBe("3");
+  });
+
+  it("junta letra e número que a FIPE escreve com hífen (F1000 = F-1000, S-10 = S10)", () => {
+    const l = [o("1", "F-1000 3.9 Diesel"), o("2", "F-250 XL 3.9 Diesel"), o("3", "S10 Pick-Up 2.8 Diesel")];
+    expect(rankearModelos(l, "F1000", "", "diesel", 1990).map((m) => m.codigo)).toEqual(["1"]);
+    expect(rankearModelos(l, "F 1000", "", "diesel", 1990)[0].codigo).toBe("1");
+    expect(rankearModelos(l, "S-10", "", "diesel", 2012)[0].codigo).toBe("3");
+  });
+
+  it("tira o ano do modelo do chassi (10º caractere)", () => {
+    expect(anosDoChassi("9BWZZZ377VP527031", 2026)).toEqual([1997]);
+    expect(anosDoChassi("9BFEXXL38KDB16535", 2026)).toEqual([2019, 1989]);
+    expect(anosDoChassi("9BWAB45U1KP050301", 2026)).toEqual([2019, 1989]);
+    expect(anosDoChassi("9BWZZZ377", 2026)).toEqual([]);
+    expect(anosDoChassi(null, 2026)).toEqual([]);
+  });
+
+  it("escolhe quais anos tentar, do mais certo ao aproximado", () => {
+    expect(gruposDeAnos({ anoModelo: 2015, anoFabricacao: 2014 }, 2026)).toEqual([[2015], [2014, 2016]]);
+    expect(gruposDeAnos({ anoFabricacao: 2014 }, 2026)).toEqual([[2015, 2014]]);
+    expect(gruposDeAnos({ chassi: "9BWZZZ377VP527031" }, 2026)).toEqual([[1997]]);
+    expect(gruposDeAnos({}, 2026)).toEqual([]);
+  });
+
+  it("lê o modelo completo da descrição ('marca/modelo VW/GOL CL 1.6 MI')", () => {
+    expect(modeloDaDescricao("Um veículo da marca/modelo VW/GOL CL 1.6 MI, placas CDY5A66")).toBe("GOL CL 1.6 MI");
+    expect(modeloDaDescricao("Uma caminhonete, marca FORD, modelo FORD F 1000, placa BHA1774")).toBe("FORD F 1000");
+    expect(modeloDaDescricao("Sem nada aqui")).toBe("");
+  });
+
+  it("entre anos possíveis, fica com o valor mais perto da avaliação", () => {
+    const v = (valor: number, anoModelo: number) => ({ valor, anoModelo }) as never;
+    expect(maisPerto([v(60000, 2019), v(9000, 1989)], 12000)).toMatchObject({ anoModelo: 1989 });
+    expect(maisPerto([v(60000, 2019), v(9000, 1989)], null)).toMatchObject({ anoModelo: 2019 });
   });
 });

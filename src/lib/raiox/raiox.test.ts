@@ -48,7 +48,8 @@ describe("quais lotes entram no radar", () => {
   it("1ª praça sozinha com 30% ou mais abaixo da FIPE entra", () => expect(entra(so1a(45000))).toBe(true));
   // lance 50.000 + 5% + 850 = 53.350 -> 23,8% abaixo
   it("1ª praça sozinha com menos de 30% fica de fora", () => expect(entra(so1a(50000))).toBe(false));
-  it("1ª praça sem FIPE fica de fora (não dá para medir)", () => expect(entra({ ...so1a(1000), fipeValor: null })).toBe(false));
+  it("1ª praça sem FIPE entra (não descarta o que ainda não deu para medir)", () =>
+    expect(entra({ ...so1a(50000), fipeValor: null })).toBe(true));
   it("o corte da 1ª praça segue a configuração", () => {
     const l = so1a(50000);
     const cfg = { ...CONFIG_PADRAO, desconto1aPracaPct: 20 };

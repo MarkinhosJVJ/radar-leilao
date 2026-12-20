@@ -252,7 +252,8 @@ function mesclar(atual: Lote, novo: NovoLote): Partial<NovoLote> {
 async function completarFipe(db: DB, limite: number, fim: number, log: (s: string) => void) {
   usarCacheFipe(cacheNoBanco(db));
   limitarConsultasFipe(limite);
-  const semana = new Date(Date.now() - 7 * 24 * HORA);
+  // Lote sem FIPE nunca é descartado: tenta de novo todo dia (a busca vai melhorando e a FIPE muda).
+  const ontem = new Date(Date.now() - 20 * HORA);
   const pendentes = await db
     .select()
     .from(lotes)
@@ -261,8 +262,9 @@ async function completarFipe(db: DB, limite: number, fim: number, log: (s: strin
         isNull(lotes.fipeValor),
         isNotNull(lotes.marca),
         isNotNull(lotes.modelo),
-        isNotNull(lotes.anoModelo),
-        or(isNull(lotes.fipeTentadaEm), lt(lotes.fipeTentadaEm, semana)),
+        // O ano pode vir do título, do texto ou do chassi.
+        or(isNotNull(lotes.anoModelo), isNotNull(lotes.anoFabricacao), isNotNull(lotes.chassi)),
+        or(isNull(lotes.fipeTentadaEm), lt(lotes.fipeTentadaEm, ontem)),
       ),
     )
     .orderBy(desc(lotes.criadoEm))
@@ -276,7 +278,17 @@ async function completarFipe(db: DB, limite: number, fim: number, log: (s: strin
         .update(lotes)
         .set(
           v
-            ? { fipeValor: v.valor, fipeCodigo: v.codigoFipe, fipeModelo: v.modelo, fipeReferencia: v.mesReferencia, fipeAuto: true, fipeTentadaEm: new Date() }
+            ? {
+                fipeValor: v.valor,
+                fipeCodigo: v.codigoFipe,
+                // Avisa quando a FIPE é de um ano vizinho (o ano exato não existe na tabela).
+                fipeModelo: l.anoModelo && v.anoModelo !== l.anoModelo ? `${v.modelo} · ano ${v.anoModelo} (aproximado)` : v.modelo,
+                fipeReferencia: v.mesReferencia,
+                fipeAuto: true,
+                fipeTentadaEm: new Date(),
+                // Ano descoberto pelo chassi: guarda no lote.
+                ...(!l.anoModelo && v.anoModelo < 3000 ? { anoModelo: v.anoModelo } : {}),
+              }
             : { fipeTentadaEm: new Date() },
         )
         .where(eq(lotes.id, l.id));

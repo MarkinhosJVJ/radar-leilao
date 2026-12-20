@@ -15,7 +15,7 @@ export type Config = {
   /** Desconto mínimo sobre a FIPE para recomendar (%). */
   descontoMinimoPct: number;
   /**
-   * Lote só em 1ª praça (sem 2ª marcada) aparece no radar com pelo menos este desconto
+   * Lote só em 1ª praça (sem 2ª marcada) e com FIPE aparece no radar com pelo menos este desconto
    * sobre a FIPE, já com custos (%). 2ª praça e praça única aparecem sempre.
    */
   desconto1aPracaPct: number;
