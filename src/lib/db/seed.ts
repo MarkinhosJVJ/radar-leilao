@@ -20,6 +20,7 @@ export const LEILOEIROS_INICIAIS = [
   { slug: "silva", nome: "Silva Leilões", site: "https://www.silvaleiloes.com.br", conector: null },
   { slug: "segunda-praca", nome: "Segunda Praça", site: "https://www.segundapraca.com.br", conector: null },
   { slug: "sato", nome: "Sato Leilões", site: "https://satoleiloes.com.br", conector: null },
+  { slug: "sodre", nome: "Sodré Santoro", site: "https://www.sodresantoro.com.br", conector: "sodre" },
   { slug: "publicjud", nome: "Publicjud (editais do TJSP)", site: "https://www.publicjud.com.br", conector: "publicjud" },
   { slug: "manual", nome: "Importação manual", site: "", conector: null },
 ] as const;

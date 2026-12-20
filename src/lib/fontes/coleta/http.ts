@@ -15,6 +15,38 @@ async function respeitarPausa(url: string) {
   ultimoPedido.set(host, Date.now());
 }
 
+/**
+ * Lê a página como UTF-8; os trechos que não são UTF-8 válido viram Latin-1.
+ * Alguns sites (Sodré Santoro) misturam as duas codificações na mesma página.
+ */
+export function decodificar(bytes: Uint8Array): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    let out = "";
+    let i = 0;
+    while (i < bytes.length) {
+      const b = bytes[i];
+      const n = b >= 0xf0 && b <= 0xf4 ? 4 : b >= 0xe0 ? 3 : b >= 0xc2 && b <= 0xdf ? 2 : 1;
+      if (b < 0x80 || n === 1 || i + n > bytes.length) {
+        out += String.fromCharCode(b);
+        i++;
+        continue;
+      }
+      let ok = true;
+      for (let k = 1; k < n; k++) if ((bytes[i + k] & 0xc0) !== 0x80) ok = false;
+      if (ok) {
+        out += new TextDecoder().decode(bytes.subarray(i, i + n));
+        i += n;
+      } else {
+        out += String.fromCharCode(b);
+        i++;
+      }
+    }
+    return out;
+  }
+}
+
 export class ErroSite extends Error {
   constructor(
     message: string,
@@ -48,7 +80,7 @@ export async function baixar(
       });
       if (res.status >= 500 || res.status === 429) throw new ErroSite(`${new URL(url).host} respondeu ${res.status}`, res.status);
       if (!res.ok) return Promise.reject(new ErroSite(`${new URL(url).host} respondeu ${res.status}`, res.status));
-      return { html: await res.text(), url: res.url || url };
+      return { html: decodificar(new Uint8Array(await res.arrayBuffer())), url: res.url || url };
     } catch (e) {
       erro = e;
       if (e instanceof ErroSite && e.status && e.status < 500 && e.status !== 429) throw e;

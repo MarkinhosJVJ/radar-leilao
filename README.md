@@ -26,6 +26,7 @@ Os dados ficam em `.data/` (Postgres embutido, PGlite). Para usar um Postgres de
 | Mega Leilões | carros judiciais da listagem, com fotos, edital, processo, praças |
 | Grupo Lance / Lance Judicial | idem |
 | Portal Zuk | idem |
+| Sodré Santoro | carros judiciais; a lista é lida num navegador de verdade (Chromium sem janela), a página do lote vem direto |
 | Publicjud | editais do TJSP de vários leiloeiros (inclusive os que bloqueiam robôs) |
 
 Em cada busca: lista os lotes → filtra carros judiciais de SP → abre a página dos novos (e
@@ -67,9 +68,10 @@ faltar entra na próxima. `?fonte=mega,zuk` limita as fontes.
 
 ## Limitações conhecidas
 
-- Sites que bloqueiam acesso automático (Lance Leilões, Freitas, Sodré Santoro, Leilão
+- Sites que bloqueiam acesso automático (Lance Leilões, Leilão
   Eletrônico, Tabaleiloes, Legis, GPAI) não são lidos direto; seus lotes entram pelos editais
   do Publicjud ou por importação manual.
+- Freitas Leiloeiro hoje só tem leilões extrajudiciais (bancos): não é coletado.
 - O PDF do edital é linkado, mas não lido (fica nos CDNs dos leiloeiros).
 - A FIPE automática é uma estimativa da versão mais parecida: confira.
 - Processos sigilosos ou migrados para o **eproc** do TJSP não são lidos.

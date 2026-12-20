@@ -16,8 +16,6 @@ const STATUS = {
 /** Sites que bloqueiam acesso automático: só dá para importar o lote pelo link ou texto. */
 const BLOQUEADOS = [
   "Lance Leilões",
-  "Freitas Leiloeiro",
-  "Sodré Santoro",
   "Leilão Eletrônico",
   "Tabaleiloes",
   "Legis Leilões",
