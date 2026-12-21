@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG_PADRAO } from "@/lib/raiox";
-import { alternar, aplicarFiltros, lerFiltros, opcoesDosFiltros, ordenar, SEM_INFO, urlFiltros, type LoteComRaioX } from "./filtros";
+import { alternar, aplicarFiltros, diaSP, horaSP, lerFiltros, opcoesDosFiltros, ordenar, proximoLeilao, rotuloDia, SEM_INFO, somarDias, urlFiltros, type LoteComRaioX } from "./filtros";
 
 function item(id: number, veredito: string, leiloeiro: string | null, cidade: string | null, extra: { custo?: number; desconto?: number; ano?: number } = {}): LoteComRaioX {
   return {
@@ -98,5 +98,51 @@ describe("opcoesDosFiltros", () => {
 describe("ordenar", () => {
   it("ordena por menor custo deixando quem não tem custo por último", () => {
     expect(ordenar(itens, "preco").map((i) => i.lote.id)).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe("dia do leilão", () => {
+  it("lê datas no horário de São Paulo e escreve os rótulos", () => {
+    // 02h30 UTC do dia 22 ainda é dia 21 em São Paulo.
+    expect(diaSP(new Date("2026-12-22T02:30:00Z"))).toBe("2026-12-21");
+    expect(somarDias("2026-12-31", 1)).toBe("2027-01-01");
+    expect(rotuloDia("2026-12-21", "2026-12-21")).toBe("Hoje");
+    expect(rotuloDia("2026-12-22", "2026-12-21")).toBe("Amanhã");
+    expect(rotuloDia("2026-12-23", "2026-12-21")).toBe("qua 23/12");
+    expect(horaSP(new Date("2026-12-21T17:00:00Z"))).toBe("14h");
+    expect(horaSP(new Date("2026-12-21T17:30:00Z"))).toBe("14h30");
+  });
+
+  function comData(id: number, praca: string, d1: string | null, d2: string | null): LoteComRaioX {
+    const i = item(id, "atencao", "Zuk", "Santos");
+    (i.lote as Record<string, unknown>).data1aPraca = d1 ? new Date(d1) : null;
+    (i.lote as Record<string, unknown>).data2aPraca = d2 ? new Date(d2) : null;
+    (i.raiox.valores as Record<string, unknown>).praca = praca;
+    return i;
+  }
+  const lotes = [
+    comData(1, "1a", "2026-12-21T17:00:00Z", "2027-01-10T17:00:00Z"),
+    comData(2, "2a", "2026-12-01T17:00:00Z", "2026-12-23T13:00:00Z"),
+    comData(3, "2a", null, "2026-12-23T18:00:00Z"),
+    comData(4, "encerrado", null, "2026-12-01T17:00:00Z"),
+  ];
+
+  it("usa a data da praça que está aberta", () => {
+    expect(proximoLeilao(lotes[0])?.toISOString()).toBe("2026-12-21T17:00:00.000Z");
+    expect(proximoLeilao(lotes[1])?.toISOString()).toBe("2026-12-23T13:00:00.000Z");
+    expect(proximoLeilao(lotes[3])).toBeNull();
+  });
+
+  it("filtra por um ou mais dias e conta cada dia da agenda", () => {
+    const ids = (f: string[]) => aplicarFiltros(lotes, { ...todos, dia: f }, CONFIG_PADRAO).map((i) => i.lote.id);
+    expect(ids(["2026-12-23"])).toEqual([2, 3]);
+    expect(ids(["2026-12-21", "2026-12-23"])).toEqual([1, 2, 3]);
+    const o = opcoesDosFiltros(lotes, { ...todos, dia: ["2026-12-23"] }, CONFIG_PADRAO, new Date("2026-12-21T12:00:00Z"));
+    // Hoje e amanhã sempre aparecem; depois, só os dias que têm leilão.
+    expect(o.dia.map((d) => [d.rotulo, d.qtd])).toEqual([["Hoje", 1], ["Amanhã", 0], ["qua 23/12", 2]]);
+  });
+
+  it("ordena por quem encerra antes", () => {
+    expect(ordenar(lotes, "data").map((i) => i.lote.id)).toEqual([1, 2, 3, 4]);
   });
 });

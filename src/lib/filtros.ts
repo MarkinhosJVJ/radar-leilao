@@ -1,6 +1,6 @@
 import type { Lote, Processo } from "@/lib/db/schema";
 import { entraNoRadar, type Config, type RaioX } from "@/lib/raiox";
-import { SEM_INFO, type CampoLista, type Filtros, type Opcao } from "@/lib/filtros-url";
+import { diaSP, rotuloDia, SEM_INFO, somarDias, type CampoLista, type Filtros, type Opcao } from "@/lib/filtros-url";
 
 export * from "@/lib/filtros-url";
 
@@ -11,6 +11,16 @@ export type LoteComRaioX = {
   leiloeiro: string | null;
   processo: Processo | null;
   raiox: RaioX;
+};
+
+/** Data do próximo leilão do lote (a praça que está aberta), ou null se já encerrou ou não tem data. */
+export function proximoLeilao(i: LoteComRaioX): Date | null {
+  const p = i.raiox.valores.praca;
+  return (p === "1a" ? i.lote.data1aPraca : p === "2a" ? i.lote.data2aPraca : null) ?? null;
+}
+const diaDe = (i: LoteComRaioX) => {
+  const d = proximoLeilao(i);
+  return d ? diaSP(d) : null;
 };
 
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -33,6 +43,7 @@ export function aplicarFiltros(todos: LoteComRaioX[], f: Filtros, cfg: Config, i
   if (f.veredito?.length && ignorar !== "veredito") itens = itens.filter((i) => f.veredito!.includes(i.raiox.veredito));
   if (f.leiloeiro?.length && ignorar !== "leiloeiro") itens = itens.filter((i) => f.leiloeiro!.includes(leiloeiroDe(i)));
   if (f.cidade?.length && ignorar !== "cidade") itens = itens.filter((i) => f.cidade!.includes(cidadeDe(i)));
+  if (f.dia?.length && ignorar !== "dia") itens = itens.filter((i) => f.dia!.includes(diaDe(i) ?? ""));
   if (f.praca === "radar") itens = itens.filter((i) => entraNoRadar(i.lote, i.raiox.valores, cfg));
   else if (f.praca === "2a") itens = itens.filter((i) => i.raiox.valores.praca === "2a");
   else if (f.praca === "abertos") itens = itens.filter((i) => i.raiox.valores.praca !== "encerrado");
@@ -49,10 +60,7 @@ export function aplicarFiltros(todos: LoteComRaioX[], f: Filtros, cfg: Config, i
 }
 
 export function ordenar(itens: LoteComRaioX[], ordem = "nota"): LoteComRaioX[] {
-  const encerra = (i: LoteComRaioX) => {
-    const p = i.raiox.valores.praca;
-    return (p === "1a" ? i.lote.data1aPraca : i.lote.data2aPraca ?? i.lote.data1aPraca)?.getTime() ?? Infinity;
-  };
+  const encerra = (i: LoteComRaioX) => proximoLeilao(i)?.getTime() ?? Infinity;
   const ordens: Record<string, (a: LoteComRaioX, b: LoteComRaioX) => number> = {
     nota: (a, b) => b.raiox.nota - a.raiox.nota,
     desconto: (a, b) => (b.raiox.valores.descontoFipePct ?? -999) - (a.raiox.valores.descontoFipePct ?? -999),
@@ -70,7 +78,10 @@ const ROTULO_VEREDITO: Record<string, string> = {
 };
 
 /** Opções de cada filtro de lista, com quantos lotes cada uma traria junto dos demais filtros. */
-export function opcoesDosFiltros(todos: LoteComRaioX[], f: Filtros, cfg: Config): Record<CampoLista, Opcao[]> {
+/** A agenda mostra até este número de dias com leilão (além de hoje e amanhã). */
+export const DIAS_AGENDA = 21;
+
+export function opcoesDosFiltros(todos: LoteComRaioX[], f: Filtros, cfg: Config, agora = new Date()): Record<CampoLista, Opcao[]> {
   const contar = (campo: CampoLista, chave: (i: LoteComRaioX) => string) => {
     const m = new Map<string, number>();
     for (const i of aplicarFiltros(todos, f, cfg, campo)) m.set(chave(i), (m.get(chave(i)) ?? 0) + 1);
@@ -85,5 +96,13 @@ export function opcoesDosFiltros(todos: LoteComRaioX[], f: Filtros, cfg: Config)
     veredito: Object.keys(ROTULO_VEREDITO).map((v) => ({ valor: v, rotulo: ROTULO_VEREDITO[v], qtd: vered.get(v) ?? 0 })),
     leiloeiro: porQtd(contar("leiloeiro", leiloeiroDe)),
     cidade: porQtd(contar("cidade", cidadeDe)),
+    dia: agenda(contar("dia", (i) => diaDe(i) ?? ""), f.dia ?? [], diaSP(agora)),
   };
+}
+
+/** Hoje, amanhã e os próximos dias que têm leilão, com quantos cada um tem. Dias escolhidos também entram. */
+function agenda(qtd: Map<string, number>, escolhidos: string[], hoje: string): Opcao[] {
+  const comLeilao = [...qtd.keys()].filter((d) => d && d >= hoje).sort().slice(0, DIAS_AGENDA);
+  const dias = new Set([hoje, somarDias(hoje, 1), ...comLeilao, ...escolhidos]);
+  return [...dias].sort().map((d) => ({ valor: d, rotulo: rotuloDia(d, hoje), qtd: qtd.get(d) ?? 0 }));
 }

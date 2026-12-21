@@ -6,6 +6,8 @@ export type Filtros = {
   veredito?: string[];
   leiloeiro?: string[];
   cidade?: string[];
+  /** Dias do próximo leilão (AAAA-MM-DD, horário de São Paulo). */
+  dia?: string[];
   praca?: string;
   precoMax?: string;
   descontoMin?: string;
@@ -15,7 +17,7 @@ export type Filtros = {
   ordem?: string;
 };
 
-export const CAMPOS_LISTA = ["veredito", "leiloeiro", "cidade"] as const;
+export const CAMPOS_LISTA = ["veredito", "leiloeiro", "cidade", "dia"] as const;
 export type CampoLista = (typeof CAMPOS_LISTA)[number];
 
 /** Nome que aparece para quem não tem leiloeiro ou cidade. */
@@ -61,3 +63,30 @@ export function alternar(f: Filtros, campo: CampoLista, valor: string): Filtros 
 }
 
 export type Opcao = { valor: string; rotulo: string; qtd: number };
+
+/** Dia (AAAA-MM-DD) de uma data no horário de São Paulo. */
+export function diaSP(d: Date): string {
+  return d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+}
+
+/** Soma dias a um AAAA-MM-DD. */
+export function somarDias(dia: string, n: number): string {
+  const t = Date.UTC(+dia.slice(0, 4), +dia.slice(5, 7) - 1, +dia.slice(8, 10)) + n * 86_400_000;
+  return new Date(t).toISOString().slice(0, 10);
+}
+
+const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+/** "Hoje", "Amanhã" ou "qua 23/12". */
+export function rotuloDia(dia: string, hoje: string): string {
+  if (dia === hoje) return "Hoje";
+  if (dia === somarDias(hoje, 1)) return "Amanhã";
+  const sem = SEMANA[new Date(dia + "T12:00:00Z").getUTCDay()];
+  return `${sem} ${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+}
+
+/** Hora no horário de São Paulo, "14h" ou "14h30". */
+export function horaSP(d: Date): string {
+  const [h, m] = d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).split(":");
+  return m === "00" ? `${+h}h` : `${+h}h${m}`;
+}

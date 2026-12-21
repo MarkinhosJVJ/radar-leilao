@@ -107,6 +107,8 @@ export function PainelFiltros({ filtros, opcoes, total, children }: Props) {
           </div>
         </div>
 
+        <Agenda dias={opcoes.dia} escolhidos={f.dia ?? []} onAlternar={(d) => ir(alternar(f, "dia", d))} />
+
         <div>
           <span className="rotulo">Veredito (escolha um ou mais)</span>
           <div className="flex flex-wrap gap-2">
@@ -273,11 +275,43 @@ function MultiSelect({ rotulo, opcoes, escolhidas, onAlternar, onLimpar }: {
   );
 }
 
+/** Faixa com os próximos dias: quantos leilões cada um tem. Clique para ver só esses dias (pode marcar vários). */
+function Agenda({ dias, escolhidos, onAlternar }: { dias: Opcao[]; escolhidos: string[]; onAlternar: (d: string) => void }) {
+  return (
+    <div>
+      <span className="rotulo">Dia do leilão (escolha um ou mais)</span>
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label="Dia do leilão">
+        {dias.map((d) => {
+          const on = escolhidos.includes(d.valor);
+          const [sem, data] = d.rotulo.includes(" ") ? d.rotulo.split(" ") : [d.rotulo, `${d.valor.slice(8, 10)}/${d.valor.slice(5, 7)}`];
+          return (
+            <button
+              key={d.valor}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onAlternar(d.valor)}
+              title={`${d.qtd} ${d.qtd === 1 ? "leilão" : "leilões"} em ${data}`}
+              className={`flex w-16 shrink-0 flex-col items-center rounded-xl border px-1 py-1.5 transition ${
+                on ? "border-marca bg-marca text-white" : d.qtd ? "border-slate-300 bg-white hover:border-slate-400" : "border-slate-200 bg-slate-50 text-slate-400"
+              }`}
+            >
+              <span className="text-[11px] font-semibold capitalize leading-tight">{sem}</span>
+              <span className={`text-[10px] leading-tight ${on ? "text-white/80" : "text-slate-500"}`}>{data}</span>
+              <span className={`mt-0.5 text-lg font-bold leading-tight ${!on && d.qtd ? "text-marca" : ""}`}>{d.qtd}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 type Ativo = { chave: string; texto: string; remover: (f: Filtros) => Filtros };
 
 function chipsAtivos(f: Filtros, opcoes: Record<CampoLista, Opcao[]>): Ativo[] {
   const r: Ativo[] = [];
   const rotulo = (campo: CampoLista, v: string) => opcoes[campo].find((o) => o.valor === v)?.rotulo ?? v;
+  for (const v of f.dia ?? []) r.push({ chave: `dia:${v}`, texto: `leilão ${rotulo("dia", v).toLowerCase()}`, remover: (x) => alternar(x, "dia", v) });
   for (const campo of ["veredito", "leiloeiro", "cidade"] as const)
     for (const v of f[campo] ?? []) r.push({ chave: `${campo}:${v}`, texto: rotulo(campo, v), remover: (x) => alternar(x, campo, v) });
   if (f.q) r.push({ chave: "q", texto: `“${f.q}”`, remover: (x) => ({ ...x, q: undefined }) });

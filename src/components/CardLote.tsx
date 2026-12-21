@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { LoteComRaioX } from "@/lib/dados";
 import type { Risco, Valores } from "@/lib/raiox";
 import { brl, dataBR, pct } from "@/lib/formato";
+import { diaSP, horaSP, rotuloDia } from "@/lib/filtros-url";
 import { Veredito } from "./Veredito";
 
 const PRACA = { "1a": "1ª praça", "2a": "2ª praça", encerrado: "Encerrado", indefinida: "Praça ?" } as const;
@@ -57,7 +58,7 @@ export function CardLote({ item }: { item: LoteComRaioX }) {
         <div className="grid grid-cols-3 gap-2 text-center">
           <Tile valor={brl(v.lanceBase)} rotulo={v.origemLance === "lance atual" ? "Lance atual" : "Lance mín."} />
           <Tile valor={pct(v.descontoFipePct)} rotulo="abaixo FIPE" destaque={(v.descontoFipePct ?? 0) >= 20} />
-          <Tile valor={dataBR(encerra)} rotulo="Encerramento" />
+          <TileData d={encerra} />
         </div>
         <LinhaDebitos d={v.debitos} />
         {motivos.length ? (
@@ -108,6 +109,20 @@ function Tile({ valor, rotulo, destaque }: { valor: string; rotulo: string; dest
     <div className="rounded-lg border border-slate-200 px-1 py-2">
       <div className={`text-sm font-bold ${destaque ? "text-bom" : ""}`}>{valor}</div>
       <div className="text-[10px] uppercase text-slate-500">{rotulo}</div>
+    </div>
+  );
+}
+
+/** Dia do leilão: "Hoje 14h" e "Amanhã 10h" ganham destaque. */
+function TileData({ d }: { d: Date | null }) {
+  if (!d) return <Tile valor="—" rotulo="Leilão" />;
+  const hoje = diaSP(new Date());
+  const r = rotuloDia(diaSP(d), hoje);
+  const perto = r === "Hoje" || r === "Amanhã";
+  return (
+    <div className={`rounded-lg border px-1 py-2 ${perto ? "border-alerta/50 bg-alerta/10" : "border-slate-200"}`}>
+      <div className={`text-sm font-bold ${perto ? "text-alerta" : ""}`}>{perto ? `${r} ${horaSP(d)}` : dataBR(d)}</div>
+      <div className="text-[10px] uppercase text-slate-500">{perto ? "leilão" : `leilão · ${horaSP(d)}`}</div>
     </div>
   );
 }
