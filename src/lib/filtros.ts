@@ -1,0 +1,89 @@
+import type { Lote, Processo } from "@/lib/db/schema";
+import { entraNoRadar, type Config, type RaioX } from "@/lib/raiox";
+import { SEM_INFO, type CampoLista, type Filtros, type Opcao } from "@/lib/filtros-url";
+
+export * from "@/lib/filtros-url";
+
+export type LoteComRaioX = {
+  lote: Lote;
+  /** Entrou no radar nas últimas 48h. */
+  novo?: boolean;
+  leiloeiro: string | null;
+  processo: Processo | null;
+  raiox: RaioX;
+};
+
+const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const leiloeiroDe = (i: LoteComRaioX) => i.leiloeiro?.trim() || SEM_INFO;
+const cidadeDe = (i: LoteComRaioX) => i.lote.cidade?.trim() || SEM_INFO;
+
+/**
+ * Aplica os filtros. `ignorar` deixa um filtro de lista de fora: serve para contar quantos lotes
+ * cada opção daquele filtro traria, considerando todos os outros filtros já escolhidos.
+ */
+export function aplicarFiltros(todos: LoteComRaioX[], f: Filtros, cfg: Config, ignorar?: CampoLista): LoteComRaioX[] {
+  let itens = todos;
+  if (f.favoritos) itens = itens.filter((i) => i.lote.favorito);
+  if (f.q) {
+    const q = norm(f.q);
+    itens = itens.filter((i) =>
+      norm([i.lote.titulo, i.lote.marca, i.lote.modelo, i.lote.cidade, i.lote.processo, i.lote.placa, i.leiloeiro].filter(Boolean).join(" ")).includes(q),
+    );
+  }
+  if (f.veredito?.length && ignorar !== "veredito") itens = itens.filter((i) => f.veredito!.includes(i.raiox.veredito));
+  if (f.leiloeiro?.length && ignorar !== "leiloeiro") itens = itens.filter((i) => f.leiloeiro!.includes(leiloeiroDe(i)));
+  if (f.cidade?.length && ignorar !== "cidade") itens = itens.filter((i) => f.cidade!.includes(cidadeDe(i)));
+  if (f.praca === "radar") itens = itens.filter((i) => entraNoRadar(i.lote, i.raiox.valores, cfg));
+  else if (f.praca === "2a") itens = itens.filter((i) => i.raiox.valores.praca === "2a");
+  else if (f.praca === "abertos") itens = itens.filter((i) => i.raiox.valores.praca !== "encerrado");
+  const precoMax = Number(f.precoMax);
+  if (precoMax > 0) itens = itens.filter((i) => (i.raiox.valores.custoTotal ?? Infinity) <= precoMax);
+  if (f.descontoMin != null && f.descontoMin !== "") {
+    const min = Number(f.descontoMin);
+    if (Number.isFinite(min)) itens = itens.filter((i) => i.raiox.valores.descontoFipePct != null && i.raiox.valores.descontoFipePct >= min);
+  }
+  const anoMin = Number(f.anoMin);
+  if (anoMin > 0) itens = itens.filter((i) => (i.lote.anoModelo ?? i.lote.anoFabricacao ?? 0) >= anoMin);
+  if (f.parcelavel) itens = itens.filter((i) => i.raiox.valores.parcelamento?.aceita === true);
+  return itens;
+}
+
+export function ordenar(itens: LoteComRaioX[], ordem = "nota"): LoteComRaioX[] {
+  const encerra = (i: LoteComRaioX) => {
+    const p = i.raiox.valores.praca;
+    return (p === "1a" ? i.lote.data1aPraca : i.lote.data2aPraca ?? i.lote.data1aPraca)?.getTime() ?? Infinity;
+  };
+  const ordens: Record<string, (a: LoteComRaioX, b: LoteComRaioX) => number> = {
+    nota: (a, b) => b.raiox.nota - a.raiox.nota,
+    desconto: (a, b) => (b.raiox.valores.descontoFipePct ?? -999) - (a.raiox.valores.descontoFipePct ?? -999),
+    preco: (a, b) => (a.raiox.valores.custoTotal ?? Infinity) - (b.raiox.valores.custoTotal ?? Infinity),
+    data: (a, b) => encerra(a) - encerra(b),
+    lucro: (a, b) => (b.raiox.valores.revenda?.lucro ?? -Infinity) - (a.raiox.valores.revenda?.lucro ?? -Infinity),
+  };
+  return [...itens].sort(ordens[ordem] ?? ordens.nota);
+}
+
+const ROTULO_VEREDITO: Record<string, string> = {
+  recomendado: "Recomendado",
+  atencao: "Atenção",
+  nao_recomendado: "Não recomendado",
+};
+
+/** Opções de cada filtro de lista, com quantos lotes cada uma traria junto dos demais filtros. */
+export function opcoesDosFiltros(todos: LoteComRaioX[], f: Filtros, cfg: Config): Record<CampoLista, Opcao[]> {
+  const contar = (campo: CampoLista, chave: (i: LoteComRaioX) => string) => {
+    const m = new Map<string, number>();
+    for (const i of aplicarFiltros(todos, f, cfg, campo)) m.set(chave(i), (m.get(chave(i)) ?? 0) + 1);
+    // As já escolhidas continuam na lista, mesmo que agora não tragam nenhum lote.
+    for (const v of f[campo] ?? []) if (!m.has(v)) m.set(v, 0);
+    return m;
+  };
+  const vered = contar("veredito", (i) => i.raiox.veredito);
+  const porQtd = (m: Map<string, number>): Opcao[] =>
+    [...m].map(([valor, qtd]) => ({ valor, rotulo: valor, qtd })).sort((a, b) => b.qtd - a.qtd || a.rotulo.localeCompare(b.rotulo, "pt-BR"));
+  return {
+    veredito: Object.keys(ROTULO_VEREDITO).map((v) => ({ valor: v, rotulo: ROTULO_VEREDITO[v], qtd: vered.get(v) ?? 0 })),
+    leiloeiro: porQtd(contar("leiloeiro", leiloeiroDe)),
+    cidade: porQtd(contar("cidade", cidadeDe)),
+  };
+}

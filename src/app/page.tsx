@@ -4,20 +4,23 @@ import { CardLote } from "@/components/CardLote";
 import { buscarAgora } from "@/app/acoes";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { ultimasColetas } from "@/lib/coleta";
-import { listarLotes, type Filtros } from "@/lib/dados";
+import { PainelFiltros } from "@/components/PainelFiltros";
+import { carregarLotes } from "@/lib/dados";
+import { alternar, aplicarFiltros, lerFiltros, opcoesDosFiltros, ordenar, urlFiltros } from "@/lib/filtros";
 import { dataBR } from "@/lib/formato";
 
 export default async function Radar({ searchParams }: PageProps<"/">) {
   await connection();
-  const sp = await searchParams;
-  const f: Filtros = Object.fromEntries(
-    Object.entries(sp).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]).filter(([, v]) => v),
-  );
-  if (!("praca" in sp)) f.praca = "radar";
-  const itens = await listarLotes(f);
-  const todos = Object.keys(sp).length ? await listarLotes({ praca: "radar" }) : itens;
-  const [ultima] = await ultimasColetas(1);
+  const f = lerFiltros(await searchParams);
+  const [{ itens: base, cfg }, [ultima]] = await Promise.all([carregarLotes(), ultimasColetas(1)]);
+  const itens = ordenar(aplicarFiltros(base, f, cfg), f.ordem);
+  const opcoes = opcoesDosFiltros(base, f, cfg);
+  // Os números do resumo são do radar inteiro, para não mudarem a cada filtro.
+  const todos = aplicarFiltros(base, { praca: "radar" }, cfg);
   const cont = (v: string) => todos.filter((i) => i.raiox.veredito === v).length;
+  /** Clicar no cartão liga ou desliga aquele veredito, mantendo os outros filtros. */
+  const linkVeredito = (v: string) => urlFiltros(alternar(f, "veredito", v));
+  const marcado = (v: string) => !!f.veredito?.includes(v);
 
   return (
     <div className="space-y-6">
@@ -46,63 +49,13 @@ export default async function Radar({ searchParams }: PageProps<"/">) {
       </section>
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Resumo valor={todos.length} rotulo="Lotes abertos" />
-        <Resumo valor={cont("recomendado")} rotulo="Recomendados" cor="text-bom" href="/?veredito=recomendado" />
-        <Resumo valor={cont("atencao")} rotulo="Atenção" cor="text-alerta" href="/?veredito=atencao" />
-        <Resumo valor={cont("nao_recomendado")} rotulo="Não recomendados" cor="text-ruim" href="/?veredito=nao_recomendado" />
+        <Resumo valor={todos.length} rotulo="Lotes no radar" />
+        <Resumo valor={cont("recomendado")} rotulo="Recomendados" cor="text-bom" href={linkVeredito("recomendado")} ativo={marcado("recomendado")} />
+        <Resumo valor={cont("atencao")} rotulo="Atenção" cor="text-alerta" href={linkVeredito("atencao")} ativo={marcado("atencao")} />
+        <Resumo valor={cont("nao_recomendado")} rotulo="Não recomendados" cor="text-ruim" href={linkVeredito("nao_recomendado")} ativo={marcado("nao_recomendado")} />
       </section>
 
-      <form className="cartao grid grid-cols-2 gap-3 p-4 md:grid-cols-6" method="get">
-        <div className="col-span-2">
-          <label className="rotulo" htmlFor="q">Modelo, cidade ou processo</label>
-          <input id="q" name="q" defaultValue={f.q} placeholder="Ex.: Corolla, Campinas" className="campo" />
-        </div>
-        <div>
-          <label className="rotulo" htmlFor="precoMax">Custo total até (R$)</label>
-          <input id="precoMax" name="precoMax" defaultValue={f.precoMax} inputMode="numeric" placeholder="60000" className="campo" />
-        </div>
-        <div>
-          <label className="rotulo" htmlFor="veredito">Veredito</label>
-          <select id="veredito" name="veredito" defaultValue={f.veredito ?? ""} className="campo">
-            <option value="">Todos</option>
-            <option value="recomendado">Recomendado</option>
-            <option value="atencao">Atenção</option>
-            <option value="nao_recomendado">Não recomendado</option>
-          </select>
-        </div>
-        <div>
-          <label className="rotulo" htmlFor="praca">Praça</label>
-          <select id="praca" name="praca" defaultValue={f.praca ?? "radar"} className="campo">
-            <option value="radar">Radar: 2ª praça, única, 1ª com bom desconto ou sem FIPE</option>
-            <option value="abertos">Todos em aberto</option>
-            <option value="2a">Só 2ª praça</option>
-            <option value="todos">Todos (inclui encerrados)</option>
-          </select>
-        </div>
-        <div>
-          <label className="rotulo" htmlFor="ordem">Ordenar por</label>
-          <select id="ordem" name="ordem" defaultValue={f.ordem ?? "nota"} className="campo">
-            <option value="nota">Melhor nota</option>
-            <option value="desconto">Maior desconto FIPE</option>
-            <option value="lucro">Maior lucro na revenda</option>
-            <option value="preco">Menor custo</option>
-            <option value="data">Encerra antes</option>
-          </select>
-        </div>
-        <div className="col-span-2 flex flex-wrap items-center gap-4 md:col-span-6">
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="parcelavel" value="1" defaultChecked={!!f.parcelavel} /> Aceita parcelar (art. 895)
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="favoritos" value="1" defaultChecked={!!f.favoritos} /> Só favoritos
-          </label>
-          <div className="ml-auto flex gap-2">
-            <Link href="/" className="botao-sec">Limpar</Link>
-            <button className="botao">Filtrar</button>
-          </div>
-        </div>
-      </form>
-
+      <PainelFiltros filtros={f} opcoes={opcoes} total={itens.length}>
       {itens.length ? (
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {itens.map((i) => (
@@ -122,16 +75,26 @@ export default async function Radar({ searchParams }: PageProps<"/">) {
           </form>
         </section>
       )}
+      </PainelFiltros>
     </div>
   );
 }
 
-function Resumo({ valor, rotulo, cor, href }: { valor: number; rotulo: string; cor?: string; href?: string }) {
+function Resumo({ valor, rotulo, cor, href, ativo }: { valor: number; rotulo: string; cor?: string; href?: string; ativo?: boolean }) {
   const c = (
-    <div className="cartao px-4 py-3">
+    <div className={`cartao px-4 py-3 transition ${href ? "hover:border-slate-400" : ""} ${ativo ? "border-marca ring-2 ring-marca/30" : ""}`}>
       <div className={`text-2xl font-bold ${cor ?? ""}`}>{valor}</div>
-      <div className="text-xs text-slate-500">{rotulo}</div>
+      <div className="text-xs text-slate-500">
+        {rotulo}
+        {href && <span className="ml-1 text-slate-400">{ativo ? "· filtrando" : "· clique para filtrar"}</span>}
+      </div>
     </div>
   );
-  return href ? <Link href={href}>{c}</Link> : c;
+  return href ? (
+    <Link href={href} scroll={false} aria-pressed={ativo}>
+      {c}
+    </Link>
+  ) : (
+    c
+  );
 }

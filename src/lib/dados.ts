@@ -9,12 +9,12 @@ import {
   lotes,
   processos,
   type ItemConferencia,
-  type Lote,
   type NovoLote,
   type Processo,
 } from "@/lib/db/schema";
 import { consultarProcesso, extrairNumeroCNJ } from "@/lib/fontes/esaj";
-import { CONFIG_PADRAO, entraNoRadar, raioX, type Config, type RaioX } from "@/lib/raiox";
+import { aplicarFiltros, ordenar, type Filtros, type LoteComRaioX } from "@/lib/filtros";
+import { CONFIG_PADRAO, raioX, type Config } from "@/lib/raiox";
 
 export async function getConfig(): Promise<Config> {
   const db = await getDb();
@@ -36,26 +36,10 @@ function processoParaRaioX(p: Processo | null) {
   return p ? { status: p.status, situacao: p.situacao, classe: p.classe, movimentacoes: p.movimentacoes } : null;
 }
 
-export type LoteComRaioX = {
-  lote: Lote;
-  /** Entrou no radar nas últimas 48h. */
-  novo?: boolean;
-  leiloeiro: string | null;
-  processo: Processo | null;
-  raiox: RaioX;
-};
+export type { Filtros, LoteComRaioX } from "@/lib/filtros";
 
-export type Filtros = {
-  q?: string;
-  veredito?: string;
-  praca?: string;
-  precoMax?: string;
-  parcelavel?: string;
-  favoritos?: string;
-  ordem?: string;
-};
-
-export async function listarLotes(f: Filtros = {}): Promise<LoteComRaioX[]> {
+/** Todos os lotes com o raio-X já calculado, e a configuração usada. */
+export async function carregarLotes(): Promise<{ itens: LoteComRaioX[]; cfg: Config }> {
   const db = await getDb();
   const cfg = await getConfig();
   const rows = await db
@@ -63,43 +47,22 @@ export async function listarLotes(f: Filtros = {}): Promise<LoteComRaioX[]> {
     .from(lotes)
     .leftJoin(leiloeiros, eq(lotes.leiloeiroId, leiloeiros.id))
     .leftJoin(processos, eq(lotes.processo, processos.numero))
-    .where(f.favoritos ? eq(lotes.favorito, true) : undefined)
     .orderBy(desc(lotes.criadoEm));
 
   const agora = new Date();
-  let itens = rows.map((r) => ({
+  const itens = rows.map((r) => ({
     lote: r.lote,
     leiloeiro: r.leiloeiro,
     processo: r.processo,
     raiox: raioX(r.lote, processoParaRaioX(r.processo), cfg, agora),
     novo: agora.getTime() - r.lote.criadoEm.getTime() < 48 * 3_600_000,
   }));
+  return { itens, cfg };
+}
 
-  const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  if (f.q) {
-    const q = norm(f.q);
-    itens = itens.filter((i) =>
-      norm([i.lote.titulo, i.lote.marca, i.lote.modelo, i.lote.cidade, i.lote.processo].filter(Boolean).join(" ")).includes(q),
-    );
-  }
-  if (f.veredito) itens = itens.filter((i) => i.raiox.veredito === f.veredito);
-  if (f.praca === "radar") itens = itens.filter((i) => entraNoRadar(i.lote, i.raiox.valores, cfg));
-  else if (f.praca === "2a") itens = itens.filter((i) => i.raiox.valores.praca === "2a");
-  else if (f.praca === "abertos") itens = itens.filter((i) => i.raiox.valores.praca !== "encerrado");
-  if (f.precoMax) {
-    const max = Number(f.precoMax);
-    if (max > 0) itens = itens.filter((i) => (i.raiox.valores.custoTotal ?? Infinity) <= max);
-  }
-  if (f.parcelavel) itens = itens.filter((i) => i.raiox.valores.parcelamento?.aceita === true);
-
-  const ordens: Record<string, (a: LoteComRaioX, b: LoteComRaioX) => number> = {
-    nota: (a, b) => b.raiox.nota - a.raiox.nota,
-    desconto: (a, b) => (b.raiox.valores.descontoFipePct ?? -999) - (a.raiox.valores.descontoFipePct ?? -999),
-    preco: (a, b) => (a.raiox.valores.custoTotal ?? Infinity) - (b.raiox.valores.custoTotal ?? Infinity),
-    data: (a, b) => (a.lote.data2aPraca?.getTime() ?? Infinity) - (b.lote.data2aPraca?.getTime() ?? Infinity),
-    lucro: (a, b) => (b.raiox.valores.revenda?.lucro ?? -Infinity) - (a.raiox.valores.revenda?.lucro ?? -Infinity),
-  };
-  return itens.sort(ordens[f.ordem ?? "nota"] ?? ordens.nota);
+export async function listarLotes(f: Filtros = {}): Promise<LoteComRaioX[]> {
+  const { itens, cfg } = await carregarLotes();
+  return ordenar(aplicarFiltros(itens, f, cfg), f.ordem);
 }
 
 export async function obterLote(id: number) {
