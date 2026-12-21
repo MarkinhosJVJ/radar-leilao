@@ -19,7 +19,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
   if (!Number.isInteger(id)) notFound();
   const r = await obterLote(id);
   if (!r) notFound();
-  const { lote, processo, raiox, cfg, conferencia, leiloeiro } = r;
+  const { lote, processo, raiox, cfg, conferencia, leiloeiro, auto } = r;
   const motivos = motivosPrincipais(raiox.riscos, 5);
   const principal = raiox.riscos.find((x) => x.nivel === "critico");
   const v = raiox.valores;
@@ -213,8 +213,14 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
           </Bloco>
 
           {/* 5. Conferência humana */}
-          <Bloco n={5} titulo="Conferência antes do lance" sub="O que não dá para automatizar: marque conforme for conferindo">
-            <Checklist loteId={lote.id} itens={CHECKLIST} salvos={conferencia?.itens ?? []} conferido={conferencia?.conferidoPorHumano ?? false} />
+          <Bloco n={5} titulo="Conferência antes do lance" sub="O sistema confere o que dá; o que pede você vem explicado">
+            <Checklist
+              loteId={lote.id}
+              itens={CHECKLIST}
+              salvos={conferencia?.itens ?? []}
+              conferido={conferencia?.conferidoPorHumano ?? false}
+              auto={auto}
+            />
           </Bloco>
         </div>
 
@@ -255,7 +261,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
               <div>
                 <label className="rotulo" htmlFor="debitosFicam">Débitos ficam com você?</label>
                 <select id="debitosFicam" name="debitosFicam" className="campo" defaultValue={aj.debitosFicam == null ? "" : aj.debitosFicam ? "sim" : "nao"}>
-                  <option value="">Ler do edital ({v.debitosFicam == null ? "não diz" : v.debitosFicam ? "sim" : "não"})</option>
+                  <option value="">Automático ({v.debitos.fonte === "lei" ? "regra legal: não" : v.debitosFicam ? "edital: sim" : "edital: não"})</option>
                   <option value="sim">Sim</option>
                   <option value="nao">Não</option>
                 </select>

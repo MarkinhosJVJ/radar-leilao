@@ -86,15 +86,6 @@ export const REGRAS_LOTE: Regra[] = [
     padrao: /em poder do (executado|devedor|depositario)|depositario[^.]{0,40}(executado|devedor)|executado[^.]{0,30}(fiel )?depositario/,
   },
   {
-    id: "debitos-arrematante",
-    nivel: "alto",
-    titulo: "Débitos ficam com quem arremata",
-    curto: "IPVA e multas por sua conta",
-    detalhe: "O edital diz que IPVA, multas ou outros débitos são por sua conta. Consulte o valor no Detran antes do lance.",
-    padrao:
-      /(debitos?|ipva|multas?|licenciamento|tributos?)[^.]{0,120}(por conta|a cargo|de responsabilidade|sob responsabilidade)[^.]{0,30}(do |pelo )?arrematante/,
-  },
-  {
     id: "mecanica",
     nivel: "alto",
     titulo: "Problema mecânico grave",
@@ -389,16 +380,7 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       fonte: "valores",
     });
   }
-  if (v.debitosFicam === null) {
-    out.push({
-      id: "debitos-indefinidos",
-      nivel: "info",
-      titulo: "Edital não diz quem paga os débitos",
-      detalhe:
-        "Pela regra geral os débitos de IPVA e multas anteriores são pagos com o valor do leilão, mas leia o edital e consulte o Detran.",
-      fonte: "valores",
-    });
-  }
+  out.push(riscoDebitos(v));
   if (v.praca === "encerrado") {
     out.push({
       id: "encerrado",
@@ -477,4 +459,48 @@ export function parseDataBR(s: string | null | undefined): Date | null {
   const m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(s ?? "");
   if (!m) return null;
   return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+}
+
+const reais = (n: number) => "R$ " + n.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+/** Débitos: quem paga, quanto e de onde veio a certeza. Sempre aparece no raio-X. */
+export function riscoDebitos(v: Valores): Risco {
+  const d = v.debitos;
+  const quanto = d.valor != null ? reais(d.valor) : null;
+  const deOnde =
+    d.fonte === "voce" ? "você marcou" : d.fonte === "edital" ? "o edital diz" : "regra legal; o edital não trata disso";
+  const fonte = d.fonte === "edital" ? ("edital" as const) : ("valores" as const);
+  const valores = d.valorTrechos.length ? ` Valores citados: ${d.valorTrechos.join(" ")}` : "";
+  if (d.ficam) {
+    return {
+      id: "debitos-arrematante",
+      nivel: quanto ? "medio" : "alto",
+      titulo: quanto ? `Débitos de ${quanto} ficam com você` : "Débitos ficam com você",
+      curto: quanto ? `+${quanto} além do lance (já na conta)` : "valor não informado: consulte o Detran",
+      detalhe:
+        `Quem arremata paga IPVA, licenciamento e multas anteriores (${deOnde}).` +
+        (quanto
+          ? ` O valor citado já entrou no custo total; ele é da data da consulta e pode ter subido.`
+          : " O edital não diz quanto é: consulte pela placa/Renavam na SEFAZ e no Detran antes do lance.") +
+        valores,
+      fonte,
+      trecho: d.trecho,
+    };
+  }
+  const aviso = d.fonte === "lei" && !d.editalLido ? " O texto do edital ainda não foi lido; se ele disser o contrário, vale o edital." : "";
+  return {
+    id: "debitos-no-preco",
+    nivel: "info",
+    titulo: quanto ? `Débitos de ${quanto} saem do preço, não do seu bolso` : "Débitos saem do preço, não do seu bolso",
+    curto: d.fonte === "lei" ? "regra legal" : "edital confirma",
+    detalhe:
+      (d.fonte === "lei"
+        ? "O edital não fala de débitos. Pela lei (art. 908, §1º, do CPC e art. 130 do CTN), IPVA, licenciamento e taxas anteriores são pagos com o valor da arrematação; multas de trânsito são do dono anterior."
+        : `IPVA e taxas anteriores são pagos com o valor da arrematação (${deOnde}).`) +
+      " Depois de arrematar, peça ao juiz o ofício ao Detran/SEFAZ para baixar os débitos antes da transferência." +
+      aviso +
+      valores,
+    fonte,
+    trecho: d.trecho,
+  };
 }

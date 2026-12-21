@@ -1,3 +1,4 @@
+import type { InfoDebitos } from "./debitos";
 import type { AjustesLote, Movimentacao } from "@/lib/db/schema";
 
 /** Configuração pessoal usada nos cálculos. Tudo editável na tela de configurações. */
@@ -104,8 +105,9 @@ export type Valores = {
   descontoFipePct: number | null;
   economia: number | null;
   pctAvaliacao: number | null;
-  /** Débitos ficam com quem arremata? null = edital não diz. */
-  debitosFicam: boolean | null;
+  /** Débitos ficam com quem arremata? (edital, ou regra legal quando o edital cala) */
+  debitosFicam: boolean;
+  debitos: InfoDebitos;
   parcelamento: {
     aceita: boolean | null;
     entrada: number;

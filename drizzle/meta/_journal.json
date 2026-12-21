@@ -15,6 +15,13 @@
       "when": 1797744828801,
       "tag": "0001_coleta",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797819805642,
+      "tag": "0002_edital",
+      "breakpoints": true
     }
   ]
 }

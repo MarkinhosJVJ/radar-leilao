@@ -89,3 +89,20 @@ export async function baixar(
   }
   throw erro instanceof Error ? erro : new ErroSite(String(erro));
 }
+
+/** Baixa um arquivo (ex.: PDF do edital) com limite de tamanho. */
+export async function baixarArquivo(url: string, opts: { maxBytes?: number; timeoutMs?: number } = {}): Promise<Uint8Array> {
+  const max = opts.maxBytes ?? 15 * 1024 * 1024;
+  await respeitarPausa(url);
+  const res = await fetch(url, {
+    headers: { "User-Agent": UA, Accept: "application/pdf,*/*" },
+    redirect: "follow",
+    signal: AbortSignal.timeout(opts.timeoutMs ?? 45_000),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new ErroSite(`${new URL(url).host} respondeu ${res.status}`, res.status);
+  if (Number(res.headers.get("content-length") ?? 0) > max) throw new ErroSite("arquivo grande demais");
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (bytes.length > max) throw new ErroSite("arquivo grande demais");
+  return bytes;
+}

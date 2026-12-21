@@ -165,6 +165,10 @@ describe("leitura do edital", () => {
     expect(debitosFicamComArrematante("O arrematante arcará com os débitos de licenciamento.")).toBe(true);
   });
   it("edital silencioso", () => expect(debitosFicamComArrematante("Lance mínimo de 50%.")).toBeNull());
+  it("débitos citados no edital entram no custo quando ficam com você", () => {
+    const v = calcularValores({ ...base, textoEdital: "Débitos de IPVA no valor de R$ 1.000,00 serão de responsabilidade do arrematante." }, CONFIG_PADRAO);
+    expect(v.custos.some((c) => c.valor === 1000)).toBe(true);
+  });
   it("parcelamento", () => {
     expect(aceitaParcelamento("Não será aceito pagamento parcelado.")).toBe(false);
     expect(aceitaParcelamento("Pagamento somente à vista.")).toBe(false);

@@ -7,6 +7,7 @@ import { definidos, ehCarro } from "@/lib/fontes/coleta/util";
 import { ehTJSP, extrairNumeroCNJ } from "@/lib/fontes/esaj";
 import { limitarConsultasFipe, SemOrcamentoFipe, usarCacheFipe } from "@/lib/fontes/fipe";
 import { fipeAutomatica } from "@/lib/fontes/fipe-auto";
+import { lerEdital } from "@/lib/fontes/edital";
 import { atualizarProcesso } from "@/lib/dados";
 
 /**
@@ -75,6 +76,7 @@ async function executar(db: DB, op: OpcoesVarredura): Promise<ResultadoVarredura
   for (const c of conectores) {
     feitas.push(await coletarFonte(db, c, { ...op, log }, fim));
   }
+  await completarEditais(db, env("COLETA_LIMITE_EDITAIS", 30), fim, log);
   const fipe = await completarFipe(db, op.limiteFipe ?? env("COLETA_LIMITE_FIPE", 200), fim, log);
   const proc = await completarProcessos(db, op.limiteEsaj ?? env("COLETA_LIMITE_ESAJ", 40), fim, log);
   return { coletas: feitas, fipe, processos: proc };
@@ -246,6 +248,49 @@ function mesclar(atual: Lote, novo: NovoLote): Partial<NovoLote> {
   }
   if (!novo.fotos?.length) delete out.fotos;
   return out;
+}
+
+/**
+ * Baixa o PDF do edital dos lotes que ainda não têm o texto e guarda o texto:
+ * é dele que saem quem paga os débitos, parcelamento e outros alertas.
+ */
+export async function completarEditais(db: DB, limite: number, fim: number, log: (s: string) => void) {
+  const semana = new Date(Date.now() - 7 * 24 * HORA);
+  const pendentes = await db
+    .select({ id: lotes.id, editalUrl: lotes.editalUrl })
+    .from(lotes)
+    .where(
+      and(
+        isNotNull(lotes.editalUrl),
+        or(isNull(lotes.textoEdital), eq(lotes.textoEdital, "")),
+        or(isNull(lotes.editalLidoEm), lt(lotes.editalLidoEm, semana)),
+        eq(lotes.situacao, "aberto"),
+      ),
+    )
+    .orderBy(desc(lotes.criadoEm))
+    .limit(limite);
+  // O mesmo PDF serve vários lotes (edital do leilão inteiro).
+  const cache = new Map<string, string | null>();
+  let lidos = 0;
+  for (const l of pendentes) {
+    if (Date.now() > fim) break;
+    const url = l.editalUrl!;
+    let texto: string | null = null;
+    try {
+      if (!cache.has(url)) cache.set(url, await lerEdital(url));
+      texto = cache.get(url) ?? null;
+    } catch (e) {
+      cache.set(url, null);
+      log(`Edital ${url}: ${(e as Error).message}`);
+    }
+    await db
+      .update(lotes)
+      .set({ editalLidoEm: new Date(), ...(texto ? { textoEdital: texto } : {}) })
+      .where(eq(lotes.id, l.id));
+    if (texto) lidos++;
+  }
+  if (pendentes.length) log(`Editais: ${lidos} de ${pendentes.length} lidos`);
+  return lidos;
 }
 
 /** Busca a FIPE dos lotes que ainda não têm, com cache no banco e limite de consultas. */

@@ -1,3 +1,4 @@
+import { analisarDebitos, decidirDebitos } from "./debitos";
 import { normalizar } from "./texto";
 import type { Config, Custo, LoteRaioX, Praca, Valores } from "./tipos";
 
@@ -31,25 +32,9 @@ export function entraNoRadar(lote: LoteRaioX, v: Valores, cfg: Config): boolean 
   return v.descontoFipePct >= cfg.desconto1aPracaPct;
 }
 
-/**
- * Lê no texto do edital/lote se os débitos do veículo (IPVA, multas, licenciamento)
- * ficam com quem arremata. Pela regra geral (art. 130, par. único, do CTN e art. 908,
- * §1º, do CPC) eles se sub-rogam no preço, mas o edital pode dizer o contrário.
- */
+/** Lê no texto se os débitos do veículo ficam com quem arremata (null = o texto não diz). */
 export function debitosFicamComArrematante(texto: string): boolean | null {
-  const t = normalizar(texto);
-  if (!t) return null;
-  const ficam =
-    /(debitos?|ipva|multas?|licenciamento|tributos?)[^.]{0,120}(por conta|a cargo|de responsabilidade|sob responsabilidade|serao suportad\w+ pelo|pagos? pelo)[^.]{0,30}(do |pelo )?arrematante/.test(t) ||
-    /arrematante[^.]{0,60}(arcara|responsavel|respondera|devera (pagar|quitar|arcar))[^.]{0,80}(debitos?|ipva|multas?|licenciamento|tributos?)/.test(t);
-  if (ficam) return true;
-  const naoFicam =
-    /sub-?rog/.test(t) ||
-    /livres? e desembaracad/.test(t) ||
-    /(debitos?|ipva|multas?)[^.]{0,80}(nao serao|nao sera|nao ficam|nao ficarao)[^.]{0,40}(responsabilidade|cargo)?[^.]{0,30}arrematante/.test(t) ||
-    /(debitos?|ipva|multas?)[^.]{0,80}(serao|sera) (quitad|pag|deduzid)\w*[^.]{0,40}(produto|preco) da (arrematacao|alienacao|venda)/.test(t);
-  if (naoFicam) return false;
-  return null;
+  return decidirDebitos(texto)?.ficam ?? null;
 }
 
 /** Lê se o edital fala em parcelamento (art. 895 do CPC). */
@@ -89,7 +74,8 @@ export function calcularValores(lote: LoteRaioX, cfg: Config, agora = new Date()
   const comissaoPct = lote.comissaoPct ?? cfg.comissaoPct;
   const comissao = lanceBase != null ? r2((lanceBase * comissaoPct) / 100) : null;
 
-  const debitosFicam = ajustes.debitosFicam ?? debitosFicamComArrematante(textoTodo);
+  const debitos = analisarDebitos(lote);
+  const debitosFicam = debitos.ficam;
 
   const custos: Custo[] = [];
   if (comissao != null) custos.push({ nome: `Comissão do leiloeiro (${comissaoPct}%)`, valor: comissao, estimado: false });
@@ -99,8 +85,12 @@ export function calcularValores(lote: LoteRaioX, cfg: Config, agora = new Date()
     estimado: ajustes.remocao == null,
   });
   custos.push({ nome: "Transferência + vistoria (Detran-SP)", valor: cfg.custoTransferencia, estimado: true });
-  if (debitosFicam && ajustes.debitos != null) {
-    custos.push({ nome: "Débitos que ficam com você (IPVA, multas)", valor: ajustes.debitos, estimado: false });
+  if (debitosFicam && debitos.valor != null) {
+    custos.push({
+      nome: ajustes.debitos != null ? "Débitos que ficam com você (IPVA, multas)" : "Débitos que ficam com você (valor citado no edital)",
+      valor: debitos.valor,
+      estimado: ajustes.debitos == null,
+    });
   }
 
   const custoTotal = lanceBase != null ? r2(lanceBase + custos.reduce((s, c) => s + c.valor, 0)) : null;
@@ -149,6 +139,7 @@ export function calcularValores(lote: LoteRaioX, cfg: Config, agora = new Date()
     economia,
     pctAvaliacao,
     debitosFicam,
+    debitos,
     parcelamento,
     revenda,
   };

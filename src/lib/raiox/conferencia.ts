@@ -1,3 +1,4 @@
+import type { Config, ProcessoRaioX, RaioX, Risco, LoteRaioX } from "./tipos";
 /** O que não dá para automatizar 100%: a ficha guia a pessoa e guarda o resultado. */
 export type ItemChecklist = { id: string; titulo: string; como: string; link?: string };
 
@@ -41,3 +42,159 @@ export const CHECKLIST: ItemChecklist[] = [
     como: "Tenha entrada + comissão disponíveis no prazo do edital (normalmente 24 h após o leilão).",
   },
 ];
+
+/**
+ * O que o sistema já conferiu sozinho em cada item da ficha.
+ * ok/problema = conferido pelo sistema; voce = depende de você (e o porquê).
+ */
+export type ItemAuto = { status: "ok" | "problema" | "voce"; texto: string; link?: string };
+
+type Entrada = {
+  lote: LoteRaioX & {
+    fonte?: string | null;
+    url?: string | null;
+    editalUrl?: string | null;
+    placa?: string | null;
+    renavam?: string | null;
+    localGuarda?: string | null;
+  };
+  raiox: RaioX;
+  processo: ProcessoRaioX | null;
+  leiloeiro: { nome: string; site: string } | null;
+  cfg: Config;
+};
+
+/** Leiloeiros cujo site o sistema lê direto (sites conhecidos de leiloeiros oficiais do TJSP). */
+const SITES_DIRETOS = new Set(["mega", "zuk", "lance-judicial", "sodre"]);
+
+const host = (u?: string | null) => {
+  try {
+    return u ? new URL(u).hostname.replace(/^www\./, "") : "";
+  } catch {
+    return "";
+  }
+};
+const reais = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const lista = (rs: Risco[]) => rs.map((r) => r.titulo).join("; ");
+
+export function conferenciaAutomatica({ lote, raiox, processo, leiloeiro, cfg }: Entrada): Record<string, ItemAuto> {
+  const v = raiox.valores;
+  const d = v.debitos;
+  const riscos = raiox.riscos;
+  const tem = (...ids: string[]) => riscos.filter((r) => ids.includes(r.id));
+  const out: Record<string, ItemAuto> = {};
+
+  // 1. Leiloeiro e site
+  const siteLote = host(lote.url);
+  if (lote.fonte && SITES_DIRETOS.has(lote.fonte)) {
+    out["leiloeiro-oficial"] = {
+      status: "ok",
+      texto: `O sistema leu este lote direto do site ${siteLote || host(leiloeiro?.site)} (${leiloeiro?.nome ?? lote.fonte}), não de link enviado por terceiros. Só dê lance por esse endereço.`,
+    };
+  } else if (lote.fonte === "publicjud") {
+    out["leiloeiro-oficial"] = {
+      status: "voce",
+      texto: `Achado no Publicjud (portal de editais). O leilão acontece em ${siteLote || "site do leiloeiro"}: confira o nome ${leiloeiro?.nome ?? ""} na lista oficial do TJSP (o site do TJSP não permite consulta automática).`,
+      link: CHECKLIST[0].link,
+    };
+  } else {
+    out["leiloeiro-oficial"] = { status: "voce", texto: "Lote importado à mão: confira o leiloeiro na lista oficial do TJSP.", link: CHECKLIST[0].link };
+  }
+
+  // 2. Edital
+  if (lote.textoEdital?.trim()) {
+    const parc = v.parcelamento?.aceita == null ? "não fala" : v.parcelamento.aceita ? "aceita" : "não aceita";
+    const deb = d.ficam ? `ficam com você${d.valor != null ? ` (${reais(d.valor)})` : ""}` : "saem do preço";
+    out["edital-lido"] = {
+      status: tem("direitos", "sucata", "alienacao", "nao-localizado").length ? "problema" : "ok",
+      texto: `Lido pelo sistema. Débitos: ${deb} (${d.fonte === "lei" ? "edital não trata; vale a lei" : "edital"}). Parcelamento: ${parc}. Comissão: ${lote.comissaoPct ?? cfg.comissaoPct}%.${
+        tem("direitos", "sucata", "alienacao", "nao-localizado").length ? ` Atenção: ${lista(tem("direitos", "sucata", "alienacao", "nao-localizado"))}.` : ""
+      }`,
+      link: lote.editalUrl ?? undefined,
+    };
+  } else {
+    out["edital-lido"] = {
+      status: "voce",
+      texto: lote.editalUrl
+        ? "O PDF do edital ainda não foi lido (ou é imagem escaneada). Abra e confira débitos, parcelamento e comissão."
+        : "O leiloeiro não publicou o edital em PDF. Peça o edital antes do lance.",
+      link: lote.editalUrl ?? undefined,
+    };
+  }
+
+  // 3. IPVA
+  if (!d.ficam) {
+    out.ipva = {
+      status: "ok",
+      texto: `IPVA e licenciamento anteriores saem do preço${d.valor != null ? ` (citados ${reais(d.valor)})` : ""}, ${
+        d.fonte === "lei" ? "pela regra legal" : "como diz o edital"
+      }. Consultar a SEFAZ não muda o seu custo.`,
+    };
+  } else {
+    out.ipva = {
+      status: "voce",
+      texto: `Ficam com você${d.valor != null ? `: o edital cita ${reais(d.valor)}, já somado no custo` : " e o edital não diz quanto"}. Confirme o valor atual pelo RENAVAM ${lote.renavam ?? "do edital"} (a SEFAZ pede captcha, não dá para consultar sozinho).`,
+      link: CHECKLIST[2].link,
+    };
+  }
+
+  // 4. Multas e restrições
+  const restr = tem("alienacao", "restricao", "adulteracao", "sinistro");
+  out["multas-restricoes"] = restr.length
+    ? { status: "problema", texto: `O texto do lote/edital cita: ${lista(restr)}.`, link: CHECKLIST[3].link }
+    : {
+        status: "voce",
+        texto: `Edital e descrição não citam alienação, furto ou sinistro (o bloqueio RENAJUD do próprio processo é normal e o juiz retira). ${
+          d.ficam ? "Multas ficam com você." : "Multas anteriores não ficam com você."
+        } A consulta no Detran pede login gov.br: confira pela placa ${lote.placa ?? "do edital"}.`,
+        link: CHECKLIST[3].link,
+      };
+
+  // 5. Processo
+  const doProc = riscos.filter((r) => r.fonte === "processo");
+  const graves = doProc.filter((r) => r.nivel === "critico" || r.nivel === "alto");
+  if (processo?.status === "ok") {
+    const ult = processo.movimentacoes[0];
+    out["processo-lido"] = graves.length
+      ? { status: "problema", texto: `Lido no e-SAJ: ${lista(graves)}.` }
+      : {
+          status: "ok",
+          texto: `Lido no e-SAJ (${processo.movimentacoes.length} movimentações${ult ? `; última ${ult.data}: ${ult.titulo}` : ""}). Sem acordo, recurso ou suspensão do leilão.`,
+        };
+  } else {
+    out["processo-lido"] = {
+      status: "voce",
+      texto: doProc[0]?.detalhe ?? "Processo ainda não consultado.",
+    };
+  }
+
+  // 6. Visita
+  const nFotos = lote.fotos?.length ?? 0;
+  out.visita = {
+    status: "voce",
+    texto: `Só pessoalmente.${nFotos ? ` ${nFotos} foto(s) publicada(s).` : " O leiloeiro não publicou fotos."}${
+      tem("sem-visitacao").length ? " O edital diz que não há visitação." : ""
+    }${lote.localGuarda ? ` Local: ${lote.localGuarda}.` : ""}`,
+  };
+
+  // 7. Dinheiro
+  const precisa = v.parcelamento
+    ? v.parcelamento.aceita === false
+      ? (v.lanceBase ?? 0) + (v.comissao ?? 0)
+      : v.parcelamento.desembolsoInicial
+    : null;
+  if (precisa == null) {
+    out.dinheiro = { status: "voce", texto: "Sem lance mínimo não dá para calcular quanto separar." };
+  } else if (cfg.entradaDisponivel > 0) {
+    out.dinheiro = {
+      status: precisa <= cfg.entradaDisponivel ? "ok" : "problema",
+      texto: `Precisa de ${reais(precisa)} no dia (${v.parcelamento?.aceita === false ? "à vista + comissão" : "entrada + comissão"}); você tem ${reais(cfg.entradaDisponivel)}.`,
+    };
+  } else {
+    out.dinheiro = {
+      status: "voce",
+      texto: `Precisa de ${reais(precisa)} no dia (${v.parcelamento?.aceita === false ? "à vista + comissão" : "entrada + comissão"}). Informe em Configurações quanto você tem e o sistema confere.`,
+    };
+  }
+  return out;
+}

@@ -87,6 +87,8 @@ export const lotes = pgTable(
     /** Trechos do edital sobre débitos, parcelamento etc. */
     textoEdital: text("texto_edital"),
     editalUrl: text("edital_url"),
+    /** Última tentativa de baixar e ler o PDF do edital. */
+    editalLidoEm: timestamp("edital_lido_em"),
 
     // FIPE
     fipeCodigo: text("fipe_codigo"),

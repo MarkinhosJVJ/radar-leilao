@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { LoteComRaioX } from "@/lib/dados";
-import type { Risco } from "@/lib/raiox";
+import type { Risco, Valores } from "@/lib/raiox";
 import { brl, dataBR, pct } from "@/lib/formato";
 import { Veredito } from "./Veredito";
 
@@ -19,7 +19,8 @@ export function CardLote({ item }: { item: LoteComRaioX }) {
   const v = raiox.valores;
   const foto = lote.fotos[0]?.url;
   const encerra = v.praca === "1a" ? lote.data1aPraca : lote.data2aPraca;
-  const motivos = motivosPrincipais(raiox.riscos);
+  // Débitos têm linha própria no card.
+  const motivos = motivosPrincipais(raiox.riscos.filter((r) => r.id !== "debitos-arrematante"));
   const principal = raiox.riscos.find((r) => r.nivel === "critico");
   return (
     <div className="cartao group flex flex-col overflow-hidden transition hover:shadow-md">
@@ -58,6 +59,7 @@ export function CardLote({ item }: { item: LoteComRaioX }) {
           <Tile valor={pct(v.descontoFipePct)} rotulo="abaixo FIPE" destaque={(v.descontoFipePct ?? 0) >= 20} />
           <Tile valor={dataBR(encerra)} rotulo="Encerramento" />
         </div>
+        <LinhaDebitos d={v.debitos} />
         {motivos.length ? (
           <ul className="space-y-1 text-xs" aria-label="Principais pontos">
             {motivos.map((r) => (
@@ -85,6 +87,19 @@ export function CardLote({ item }: { item: LoteComRaioX }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Quem paga os débitos e quanto, numa linha. */
+function LinhaDebitos({ d }: { d: Valores["debitos"] }) {
+  const quanto = d.valor != null ? brl(d.valor) : null;
+  const origem = d.fonte === "edital" ? "edital" : d.fonte === "lei" ? "regra legal" : "você marcou";
+  return (
+    <p className={`rounded-md px-2 py-1 text-xs ${d.ficam ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`}>
+      <span className="font-semibold">Débitos{quanto ? ` ${quanto}` : ""}:</span>{" "}
+      {d.ficam ? (quanto ? "você paga, além do lance" : "você paga (valor não informado)") : "saem do preço, não do seu bolso"}
+      <span className="opacity-70"> · {origem}</span>
+    </p>
   );
 }
 

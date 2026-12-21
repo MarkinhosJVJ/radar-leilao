@@ -1,4 +1,5 @@
 import "server-only";
+import { conferenciaAutomatica } from "@/lib/raiox/conferencia";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import {
@@ -112,7 +113,10 @@ export async function obterLote(id: number) {
     .where(eq(lotes.id, id));
   if (!r) return null;
   const cfg = await getConfig();
-  return { ...r, cfg, raiox: raioX(r.lote, processoParaRaioX(r.processo), cfg) };
+  const proc = processoParaRaioX(r.processo);
+  const rx = raioX(r.lote, proc, cfg);
+  const auto = conferenciaAutomatica({ lote: r.lote, raiox: rx, processo: proc, leiloeiro: r.leiloeiro, cfg });
+  return { ...r, cfg, raiox: rx, auto };
 }
 
 export async function listarLeiloeiros() {
