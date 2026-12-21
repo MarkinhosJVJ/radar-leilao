@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { lerDetalheGrupoLance, lerListaGrupoLance } from "./grupolance";
 import { lerDetalheMega, lerListaMega } from "./mega";
-import { lerConsultaPublicjud, lerEditalPublicjud, separarVeiculos } from "./publicjud";
+import { lerConsultaPublicjud, lerEditalPublicjud, linkDoLote, separarVeiculos } from "./publicjud";
 import { cidadeUf, ehCarro } from "./util";
 import { lerDetalheZuk, lerListaZuk } from "./zuk";
 
@@ -94,6 +94,16 @@ describe("Portal Zuk", () => {
 });
 
 describe("Publicjud", () => {
+  it("link do lote: só usa o do leiloeiro se apontar para um lote, não para a página inicial", () => {
+    const pj = "https://www.publicjud.com.br/edital/124056";
+    expect(linkDoLote("https://www.d1lance.com.br", pj)).toBe(pj);
+    expect(linkDoLote("http://www.lancetotal.com.br/", pj)).toBe(pj);
+    expect(linkDoLote("https://www.picellileiloes.com.br/lote/001-gmvectra", pj)).toBe("https://www.picellileiloes.com.br/lote/001-gmvectra");
+    expect(linkDoLote("https://site.com.br/?lote=12", pj)).toBe("https://site.com.br/?lote=12");
+    expect(linkDoLote(undefined, pj)).toBe(pj);
+    expect(linkDoLote("www.site.com.br", pj)).toBe(pj);
+  });
+
   it("lê a consulta", () => {
     const l = lerConsultaPublicjud(fx("publicjud-consulta.html"));
     expect(l).toHaveLength(86);

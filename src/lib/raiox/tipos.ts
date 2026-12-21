@@ -62,6 +62,8 @@ export type LoteRaioX = {
   aceitaParcelamento?: boolean | null;
   fipeValor?: number | null;
   processo?: string | null;
+  /** Fotos publicadas pelo leiloeiro (lista vazia = nenhuma). */
+  fotos?: { url: string }[] | null;
   ajustes?: AjustesLote | null;
 };
 
@@ -80,6 +82,8 @@ export type Risco = {
   titulo: string;
   detalhe: string;
   fonte: "lote" | "edital" | "processo" | "valores";
+  /** A consequência em poucas palavras, para ler de relance no card. */
+  curto?: string;
   /** Trecho do texto que disparou o alerta. */
   trecho?: string;
 };

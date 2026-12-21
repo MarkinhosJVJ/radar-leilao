@@ -1,23 +1,40 @@
 import Link from "next/link";
 import type { LoteComRaioX } from "@/lib/dados";
+import type { Risco } from "@/lib/raiox";
 import { brl, dataBR, pct } from "@/lib/formato";
 import { Veredito } from "./Veredito";
 
 const PRACA = { "1a": "1ª praça", "2a": "2ª praça", encerrado: "Encerrado", indefinida: "Praça ?" } as const;
+
+/** Os motivos que mais pesam, para ler de relance (crítico e alto primeiro; "info" fica de fora). */
+export function motivosPrincipais(riscos: Risco[], n = 3): Risco[] {
+  return riscos.filter((r) => r.nivel !== "info").slice(0, n);
+}
+
+const ICONE_NIVEL = { critico: "✕", alto: "!", medio: "•", info: "·" } as const;
+const COR_NIVEL = { critico: "text-ruim", alto: "text-alerta", medio: "text-yellow-700", info: "text-slate-500" } as const;
 
 export function CardLote({ item }: { item: LoteComRaioX }) {
   const { lote, raiox } = item;
   const v = raiox.valores;
   const foto = lote.fotos[0]?.url;
   const encerra = v.praca === "1a" ? lote.data1aPraca : lote.data2aPraca;
+  const motivos = motivosPrincipais(raiox.riscos);
+  const principal = raiox.riscos.find((r) => r.nivel === "critico");
   return (
-    <Link href={`/lote/${lote.id}`} className="cartao group flex flex-col overflow-hidden transition hover:shadow-md">
-      <div className="relative aspect-[16/9] bg-slate-200">
+    <div className="cartao group flex flex-col overflow-hidden transition hover:shadow-md">
+      <Link href={`/lote/${lote.id}`} className="relative block aspect-[16/9] bg-slate-200">
         {foto ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={foto} alt={lote.titulo} className="h-full w-full object-cover" />
         ) : (
-          <div className="grid h-full place-items-center text-4xl text-slate-400">🚗</div>
+          <div className="grid h-full place-items-center px-6 text-center text-slate-500">
+            <div>
+              <div className="text-3xl">📷</div>
+              <div className="text-xs font-medium">O leiloeiro não publicou fotos</div>
+              <div className="text-[10px]">Só dê lance depois de ver o carro</div>
+            </div>
+          </div>
         )}
         <span className="absolute left-2 top-2 rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-marca">JUDICIAL</span>
         <span className="absolute right-2 top-2 rounded bg-marca/90 px-1.5 py-0.5 text-[10px] font-bold text-white">
@@ -27,23 +44,47 @@ export function CardLote({ item }: { item: LoteComRaioX }) {
           <span className="absolute bottom-2 left-2 rounded bg-bom px-1.5 py-0.5 text-[10px] font-bold text-white">NOVO</span>
         )}
         {lote.favorito && <span className="absolute bottom-2 right-2 text-lg">★</span>}
-      </div>
+      </Link>
       <div className="flex flex-1 flex-col gap-3 p-4">
-        <div>
+        <Link href={`/lote/${lote.id}`}>
           <h3 className="line-clamp-2 font-semibold group-hover:text-marca-2">{lote.titulo}</h3>
           <p className="mt-0.5 text-xs font-medium uppercase text-slate-500">
             📍 {lote.cidade ?? "Cidade ?"}/{lote.uf ?? "SP"} · {item.leiloeiro ?? "—"}
           </p>
-        </div>
-        <Veredito v={raiox.veredito} />
+        </Link>
+        <Veredito v={raiox.veredito} sub={principal?.curto ? `${principal.titulo}: ${principal.curto}` : principal?.titulo} />
         <div className="grid grid-cols-3 gap-2 text-center">
           <Tile valor={brl(v.lanceBase)} rotulo={v.origemLance === "lance atual" ? "Lance atual" : "Lance mín."} />
           <Tile valor={pct(v.descontoFipePct)} rotulo="abaixo FIPE" destaque={(v.descontoFipePct ?? 0) >= 20} />
           <Tile valor={dataBR(encerra)} rotulo="Encerramento" />
         </div>
-        <p className="line-clamp-2 text-xs text-slate-600">{raiox.resumo}</p>
+        {motivos.length ? (
+          <ul className="space-y-1 text-xs" aria-label="Principais pontos">
+            {motivos.map((r) => (
+              <li key={r.id} className="flex gap-1.5">
+                <span className={`w-3 shrink-0 text-center font-bold ${COR_NIVEL[r.nivel]}`}>{ICONE_NIVEL[r.nivel]}</span>
+                <span>
+                  <span className="font-medium">{r.titulo}</span>
+                  {r.curto && <span className="text-slate-600">: {r.curto}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-xs text-slate-600">{raiox.resumo}</p>
+        )}
+        <div className="mt-auto flex gap-2 pt-1">
+          <Link href={`/lote/${lote.id}`} className="botao-sec flex-1 justify-center text-center text-xs">
+            Raio-X completo
+          </Link>
+          {lote.url && (
+            <a href={lote.url} target="_blank" rel="noopener noreferrer" className="botao flex-1 justify-center text-center text-xs">
+              Ver no leiloeiro ↗
+            </a>
+          )}
+        </div>
       </div>
-    </Link>
+    </div>
   );
 }
 

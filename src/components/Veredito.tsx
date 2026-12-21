@@ -7,7 +7,8 @@ const COR: Record<V, string> = {
 };
 const ICONE: Record<V, string> = { recomendado: "✓", atencao: "!", nao_recomendado: "✕" };
 
-export function Veredito({ v, conferido, grande }: { v: V; conferido?: boolean; grande?: boolean }) {
+/** `sub`: o motivo principal (ex.: o risco crítico), no lugar do texto genérico. */
+export function Veredito({ v, conferido, grande, sub }: { v: V; conferido?: boolean; grande?: boolean; sub?: string }) {
   const r = ROTULO_VEREDITO[v];
   return (
     <div className={`inline-flex items-center gap-2 rounded-lg ${COR[v]} ${grande ? "px-4 py-2.5" : "px-2.5 py-1.5"}`}>
@@ -19,7 +20,7 @@ export function Veredito({ v, conferido, grande }: { v: V; conferido?: boolean; 
       <span className="leading-tight">
         <span className={`block font-semibold ${grande ? "text-base" : "text-xs"}`}>{r.titulo}</span>
         <span className={`block opacity-90 ${grande ? "text-xs" : "text-[10px]"}`}>
-          {v === "recomendado" && conferido ? "Conferido por você" : r.sub}
+          {v === "recomendado" && conferido ? "Conferido por você" : (sub ?? r.sub)}
         </span>
       </span>
     </div>

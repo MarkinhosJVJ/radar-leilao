@@ -79,6 +79,20 @@ function tituloVeiculo(e: Extraido, texto: string): string {
   return (desc ?? "Veículo em leilão judicial").replace(/^0?1\s*\(um\)\s*/i, "").slice(0, 120);
 }
 
+/**
+ * Link do lote no site do leiloeiro, se for de um lote mesmo. Quando o leiloeiro só informa a
+ * página inicial do site ("https://www.d1lance.com.br"), fica a página do edital no Publicjud.
+ */
+export function linkDoLote(link: string | undefined, paginaPublicjud: string): string {
+  try {
+    const u = new URL(link ?? "");
+    if (!/^https?:$/.test(u.protocol)) return paginaPublicjud;
+    return u.pathname.replace(/\/+$/, "") || u.search ? u.toString() : paginaPublicjud;
+  } catch {
+    return paginaPublicjud;
+  }
+}
+
 /** Lê a página do edital e devolve os veículos (nenhum se o edital não for de veículo). */
 export function lerEditalPublicjud(html: string, r: Resumo): LoteColetado[] {
   const $ = cheerio.load(html);
@@ -145,7 +159,7 @@ export function lerEditalPublicjud(html: string, r: Resumo): LoteColetado[] {
       : completar({ ...geral, ...comuns }, datas);
     return {
       idExterno: varios ? `${r.idExterno}-${i + 1}` : r.idExterno,
-      url: linkLeilao && /^https?:/.test(linkLeilao) ? linkLeilao : r.url,
+      url: linkDoLote(linkLeilao, r.url),
       titulo: tituloVeiculo(campos, pedaco),
       descricao: varios ? pedaco : trechoDoBem(pedaco),
       textoEdital: conteudo,

@@ -6,6 +6,8 @@ type Regra = {
   nivel: Nivel;
   titulo: string;
   detalhe: string;
+  /** Consequência em poucas palavras (card). */
+  curto?: string;
   padrao: RegExp;
   /** Padrão que, se presente, anula a regra (ex.: "não é sucata"). */
   excecao?: RegExp;
@@ -17,6 +19,7 @@ export const REGRAS_LOTE: Regra[] = [
     id: "direitos",
     nivel: "critico",
     titulo: "Leilão só dos direitos sobre o veículo",
+    curto: "você compra a dívida, não o carro livre",
     detalhe:
       "O lote vende os direitos do devedor (ex.: carro financiado), não o carro livre. Você pode ter que quitar o financiamento para ficar com ele.",
     padrao: /direitos? (do executado|do devedor|aquisitivos?|que o executado|sobre (o |a )?(veiculo|carro|automovel|caminhonete|bem)|decorrentes)/,
@@ -26,6 +29,7 @@ export const REGRAS_LOTE: Regra[] = [
     id: "direitos-quitados",
     nivel: "alto",
     titulo: "Direitos quitados sobre o veículo",
+    curto: "pode seguir em nome do banco",
     detalhe:
       "O lote vende direitos de um financiamento que consta como quitado. O carro ainda pode estar em nome do banco: confirme a baixa do gravame e a transferência antes do lance.",
     padrao: /direitos? \(?quitad\w*\)? (do|sobre)/,
@@ -34,6 +38,7 @@ export const REGRAS_LOTE: Regra[] = [
     id: "alienacao",
     nivel: "alto",
     titulo: "Alienação fiduciária / financiamento",
+    curto: "pode haver saldo de financiamento",
     detalhe:
       "Há registro de alienação fiduciária ou financiamento. Confirme no edital se o credor foi intimado e quem quita o saldo.",
     padrao: /alienacao fiduciaria|alienado fiduciariamente|gravame|arrendamento mercantil|leasing/,
@@ -42,6 +47,7 @@ export const REGRAS_LOTE: Regra[] = [
     id: "sucata",
     nivel: "critico",
     titulo: "Sucata ou baixa permanente",
+    curto: "não volta a rodar",
     detalhe: "Veículo vendido como sucata ou com baixa: não volta a circular.",
     padrao: /\bsucata\b|baixa permanente|baixado definitivamente|sem direito a documentacao|nao documentavel/,
     excecao: /nao (e|se trata de) sucata/,
@@ -50,6 +56,7 @@ export const REGRAS_LOTE: Regra[] = [
     id: "sinistro",
     nivel: "alto",
     titulo: "Histórico de sinistro",
+    curto: "desvaloriza na revenda",
     detalhe: "Menção a sinistro, média ou grande monta. Desvaloriza na revenda e pode ter restrição.",
     padrao: /sinistr|media monta|grande monta|perda total|recuperado de (furto|roubo)|indenizado/,
   },
@@ -57,6 +64,7 @@ export const REGRAS_LOTE: Regra[] = [
     id: "adulteracao",
     nivel: "critico",
     titulo: "Chassi ou motor com suspeita de adulteração",
+    curto: "não licencia até regularizar",
     detalhe: "Remarcação ou adulteração impede o licenciamento até regularização.",
     padrao: /(chassi|motor)[^.]{0,30}(remarcad|adulterad|suprimid|ilegivel|divergen)/,
   },
@@ -64,6 +72,7 @@ export const REGRAS_LOTE: Regra[] = [
     id: "nao-localizado",
     nivel: "critico",
     titulo: "Veículo não localizado ou não removido",
+    curto: "risco de pagar e não levar",
     detalhe: "O bem pode não estar disponível para entrega. Risco de pagar e não receber o carro.",
     padrao: /(veiculo|bem) nao (localizado|encontrado|removido)|nao foi (localizado|removido)|paradeiro desconhecido/,
   },
@@ -71,6 +80,7 @@ export const REGRAS_LOTE: Regra[] = [
     id: "com-executado",
     nivel: "alto",
     titulo: "Carro em poder do devedor",
+    curto: "entrega depende de ordem judicial",
     detalhe:
       "O carro está com o executado (depositário), não em pátio. A entrega depende de ordem judicial e pode demorar.",
     padrao: /em poder do (executado|devedor|depositario)|depositario[^.]{0,40}(executado|devedor)|executado[^.]{0,30}(fiel )?depositario/,
@@ -79,6 +89,7 @@ export const REGRAS_LOTE: Regra[] = [
     id: "debitos-arrematante",
     nivel: "alto",
     titulo: "Débitos ficam com quem arremata",
+    curto: "IPVA e multas por sua conta",
     detalhe: "O edital diz que IPVA, multas ou outros débitos são por sua conta. Consulte o valor no Detran antes do lance.",
     padrao:
       /(debitos?|ipva|multas?|licenciamento|tributos?)[^.]{0,120}(por conta|a cargo|de responsabilidade|sob responsabilidade)[^.]{0,30}(do |pelo )?arrematante/,
@@ -87,6 +98,7 @@ export const REGRAS_LOTE: Regra[] = [
     id: "mecanica",
     nivel: "alto",
     titulo: "Problema mecânico grave",
+    curto: "motor não funciona",
     detalhe: "Menção a motor fundido, sem motor ou que não funciona.",
     padrao: /sem motor|motor (fundido|travado|batido)|nao (funciona|liga|da partida)|desmontad|sem cambio|para reparo/,
   },
@@ -94,6 +106,7 @@ export const REGRAS_LOTE: Regra[] = [
     id: "avarias",
     nivel: "medio",
     titulo: "Avarias declaradas",
+    curto: "precisa de reparo",
     detalhe: "O lote menciona avarias, amassados ou peças faltando. Veja as fotos e, se der, visite.",
     padrao: /avariad|amassad|faltando pecas|sem pecas|pecas faltantes|batid[oa]|danificad|quebrad/,
   },
@@ -101,6 +114,7 @@ export const REGRAS_LOTE: Regra[] = [
     id: "sem-chave",
     nivel: "medio",
     titulo: "Sem chave",
+    curto: "some o custo de uma chave",
     detalhe: "Chave não acompanha o veículo. Some o custo de uma chave codificada.",
     padrao: /sem (a )?chaves?|chaves? nao (localizada|encontrada|acompanha)/,
   },
@@ -108,6 +122,7 @@ export const REGRAS_LOTE: Regra[] = [
     id: "sem-documento",
     nivel: "alto",
     titulo: "Sem documento (CRV/CRLV)",
+    curto: "transferência depende do juiz",
     detalhe: "Documento não acompanha. A transferência depende de ofício do juízo.",
     padrao: /sem (o )?(documento|crv|crlv|dut)|documento nao (localizado|acompanha)/,
   },
@@ -115,6 +130,7 @@ export const REGRAS_LOTE: Regra[] = [
     id: "sem-visitacao",
     nivel: "medio",
     titulo: "Sem visitação",
+    curto: "não dá para ver antes",
     detalhe: "Não é possível ver o carro antes do lance.",
     padrao: /(nao (sera|e) (permitida|possivel) (a )?visita|sem visitacao|visitacao nao (permitida|autorizada))/,
   },
@@ -122,6 +138,7 @@ export const REGRAS_LOTE: Regra[] = [
     id: "restricao",
     nivel: "info",
     titulo: "Restrições judiciais (RENAJUD)",
+    curto: "baixada pelo juiz após a venda",
     detalhe:
       "Há bloqueios judiciais registrados. Normalmente o juízo manda baixar após a arrematação, mas confirme no edital.",
     padrao: /renajud|restricao (judicial|administrativa)|bloqueio judicial|restricoes/,
@@ -130,6 +147,7 @@ export const REGRAS_LOTE: Regra[] = [
     id: "estado",
     nivel: "info",
     titulo: "Vendido no estado em que se encontra",
+    curto: "sem garantia",
     detalhe: "Sem garantia de funcionamento. Padrão em leilão, mas pese a falta de vistoria.",
     padrao: /no estado (em )?que se encontra/,
   },
@@ -141,6 +159,7 @@ export const REGRAS_PROCESSO: Regra[] = [
     id: "leilao-suspenso",
     nivel: "critico",
     titulo: "Leilão suspenso ou cancelado no processo",
+    curto: "o leilão pode não acontecer",
     detalhe: "Há decisão suspendendo ou cancelando a hasta. Confirme antes de qualquer lance.",
     padrao:
       /(suspend|suspens|cancel|sust)\w*[^.]{0,40}(leilao|hasta|praca|alienacao)|(leilao|hasta|praca)[^.]{0,30}(suspens|cancelad|sustad)/,
@@ -149,6 +168,7 @@ export const REGRAS_PROCESSO: Regra[] = [
     id: "acordo",
     nivel: "alto",
     titulo: "Acordo, pagamento ou extinção da execução",
+    curto: "o leilão pode ser cancelado",
     detalhe: "Se a dívida foi paga ou houve acordo, o leilão pode ser cancelado mesmo depois do lance.",
     padrao:
       /homolog\w* (o )?acordo|acordo (entre as partes|celebrado|homologado)|remicao|extincao da execucao|extingo|julgo extint|satisfacao da obrigacao|pagamento integral/,
@@ -157,6 +177,7 @@ export const REGRAS_PROCESSO: Regra[] = [
     id: "embargos-terceiro",
     nivel: "alto",
     titulo: "Embargos de terceiro",
+    curto: "a venda pode ser desfeita",
     detalhe: "Alguém de fora do processo diz ser dono do bem. A arrematação pode ser desfeita.",
     padrao: /embargos de terceiro/,
   },
@@ -164,6 +185,7 @@ export const REGRAS_PROCESSO: Regra[] = [
     id: "efeito-suspensivo",
     nivel: "alto",
     titulo: "Recurso com efeito suspensivo",
+    curto: "a execução pode parar",
     detalhe: "Há pedido ou decisão de efeito suspensivo. A execução pode parar.",
     padrao: /efeito suspensivo/,
   },
@@ -171,6 +193,7 @@ export const REGRAS_PROCESSO: Regra[] = [
     id: "falencia",
     nivel: "alto",
     titulo: "Falência ou recuperação judicial do devedor",
+    curto: "a venda pode ser suspensa",
     detalhe: "Bens do devedor podem ser atraídos para o juízo universal e a venda, suspensa.",
     padrao: /recuperacao judicial|falencia|juizo universal/,
   },
@@ -178,6 +201,7 @@ export const REGRAS_PROCESSO: Regra[] = [
     id: "agravo",
     nivel: "medio",
     titulo: "Agravo de instrumento",
+    curto: "recurso pode mudar o leilão",
     detalhe: "Há recurso em andamento contra decisão do processo. Veja se discute a penhora ou o leilão.",
     padrao: /agravo de instrumento/,
   },
@@ -185,6 +209,7 @@ export const REGRAS_PROCESSO: Regra[] = [
     id: "impugnacao",
     nivel: "medio",
     titulo: "Impugnação ou nulidade discutida",
+    curto: "a venda é contestada",
     detalhe: "Há impugnação à penhora, avaliação ou arrematação.",
     padrao: /impugnacao|nulidade|excecao de pre-?executividade/,
   },
@@ -202,7 +227,7 @@ function aplicar(regras: Regra[], texto: string, fonte: Risco["fonte"]): Risco[]
       const antes = texto.slice(Math.max(0, m.index - 45), m.index);
       // Regras que já começam com "sem"/"não" (ex.: "sem chave") não passam pela negação.
       if (!/^(sem|nao)\b/.test(m[0]) && NEGACAO.test(antes)) continue;
-      out.push({ id: r.id, nivel: r.nivel, titulo: r.titulo, detalhe: r.detalhe, fonte, trecho: trecho(texto, m.index) });
+      out.push({ id: r.id, nivel: r.nivel, titulo: r.titulo, detalhe: r.detalhe, curto: r.curto, fonte, trecho: trecho(texto, m.index) });
       break;
     }
   }
@@ -217,7 +242,19 @@ export function riscosDoLote(lote: LoteRaioX): Risco[] {
   const doLote = aplicar(REGRAS_LOTE, [normalizar(lote.titulo), desc].join(" . "), "lote");
   const ids = new Set(doLote.map((r) => r.id));
   const doEdital = aplicar(REGRAS_LOTE, edital, "edital").filter((r) => !ids.has(r.id));
-  return [...doLote, ...doEdital];
+  const out = [...doLote, ...doEdital];
+  if (lote.fotos && lote.fotos.length === 0) {
+    out.push({
+      id: "sem-fotos",
+      nivel: "medio",
+      titulo: "Sem fotos do carro",
+      curto: "só dê lance depois de ver",
+      detalhe:
+        "O leiloeiro não publicou fotos (comum quando o carro fica com o depositário). Agende a visitação ou peça fotos ao leiloeiro antes do lance.",
+      fonte: "lote",
+    });
+  }
+  return out;
 }
 
 export function riscosDoProcesso(proc: ProcessoRaioX | null, temNumero: boolean, agora: Date): Risco[] {
@@ -227,6 +264,7 @@ export function riscosDoProcesso(proc: ProcessoRaioX | null, temNumero: boolean,
         id: "sem-processo",
         nivel: "alto",
         titulo: "Número do processo não informado",
+        curto: "não dá para conferir o andamento",
         detalhe: "Sem o número não dá para conferir o andamento. Todo leilão judicial oficial informa o processo.",
         fonte: "processo",
       },
@@ -238,6 +276,7 @@ export function riscosDoProcesso(proc: ProcessoRaioX | null, temNumero: boolean,
         id: "processo-pendente",
         nivel: "medio",
         titulo: "Processo ainda não consultado",
+        curto: "andamento ainda não lido",
         detalhe: "Clique em \"Atualizar processo\" para buscar o andamento no e-SAJ.",
         fonte: "processo",
       },
@@ -255,6 +294,7 @@ export function riscosDoProcesso(proc: ProcessoRaioX | null, temNumero: boolean,
         id: `processo-${proc.status}`,
         nivel: proc.status === "nao_encontrado" ? "alto" : "medio",
         titulo: "Andamento do processo não verificado",
+        curto: "andamento não confirmado",
         detalhe: msg[proc.status] ?? msg.erro,
         fonte: "processo",
       },
@@ -276,6 +316,7 @@ export function riscosDoProcesso(proc: ProcessoRaioX | null, temNumero: boolean,
       id: "situacao",
       nivel: "critico",
       titulo: `Processo ${proc.situacao}`,
+      curto: "a execução não está ativa",
       detalhe: "A situação do processo no e-SAJ indica que a execução não está ativa.",
       fonte: "processo",
     });
@@ -287,6 +328,7 @@ export function riscosDoProcesso(proc: ProcessoRaioX | null, temNumero: boolean,
       id: "parado",
       nivel: "info",
       titulo: "Processo parado há mais de 6 meses",
+      curto: "liberação do carro pode demorar",
       detalhe: "Processos lentos tendem a demorar mais para liberar o carro depois do arremate.",
       fonte: "processo",
     });
@@ -301,6 +343,7 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       id: "sem-fipe",
       nivel: "medio",
       titulo: "Sem referência FIPE",
+      curto: "não dá para medir o desconto",
       detalhe: "Sem a FIPE não dá para medir o desconto. Vincule o modelo na tabela FIPE.",
       fonte: "valores",
     });
@@ -310,6 +353,7 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
         id: "acima-fipe",
         nivel: "alto",
         titulo: "Custo total acima da FIPE",
+        curto: "sai mais caro que na loja",
         detalhe: "Somando lance, comissão e custos, sai mais caro que um carro de loja.",
         fonte: "valores",
       });
@@ -318,6 +362,7 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
         id: "desconto-baixo",
         nivel: "medio",
         titulo: `Desconto abaixo de ${cfg.descontoMinimoPct}%`,
+        curto: "desconto pequeno para o risco",
         detalhe: "Com os riscos de leilão, o desconto não compensa tanto.",
         fonte: "valores",
       });
@@ -328,6 +373,7 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       id: "sem-lance",
       nivel: "medio",
       titulo: "Lance mínimo não informado",
+      curto: "custo não calculado",
       detalhe: "Informe o lance mínimo da 2ª praça para calcular o custo.",
       fonte: "valores",
     });
@@ -337,6 +383,7 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       id: "preco-vil",
       nivel: "medio",
       titulo: "Lance mínimo abaixo de 50% da avaliação",
+      curto: "a venda pode ser contestada",
       detalhe:
         "Abaixo de 50% é considerado preço vil (art. 891 do CPC), salvo se o juiz fixou outro mínimo. A arrematação pode ser contestada.",
       fonte: "valores",
@@ -357,6 +404,7 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       id: "encerrado",
       nivel: "info",
       titulo: "Leilão encerrado",
+      curto: "já passou",
       detalhe: "A data da 2ª praça já passou.",
       fonte: "valores",
     });
@@ -365,6 +413,7 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       id: "primeira-praca",
       nivel: "info",
       titulo: "Ainda em 1ª praça",
+      curto: "na 2ª praça o mínimo cai",
       detalhe: "Se não houver lance na 1ª, o carro volta na 2ª praça com lance mínimo menor.",
       fonte: "valores",
     });
@@ -374,6 +423,7 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       id: "orcamento",
       nivel: "info",
       titulo: "Acima do seu orçamento",
+      curto: "passa do seu limite",
       detalhe: `Custo total maior que o seu limite de ${cfg.orcamentoMaximo.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.`,
       fonte: "valores",
     });
@@ -383,6 +433,7 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       id: "entrada",
       nivel: "info",
       titulo: "Entrada maior que o disponível",
+      curto: "entrada passa do que você separou",
       detalhe: "Entrada de 25% + comissão passa do que você separou para a entrada.",
       fonte: "valores",
     });
@@ -392,6 +443,7 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       id: "a-vista",
       nivel: "info",
       titulo: "Só à vista",
+      curto: "sem parcelamento",
       detalhe: "O edital não aceita parcelamento pelo art. 895.",
       fonte: "edital",
     });
@@ -402,6 +454,7 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       id: "antigo",
       nivel: "info",
       titulo: "Veículo com mais de 15 anos",
+      curto: "peças e revenda mais difíceis",
       detalhe: "Peças e revenda mais difíceis.",
       fonte: "lote",
     });
@@ -411,6 +464,7 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       id: "fora-sp",
       nivel: "info",
       titulo: "Carro fora de SP",
+      curto: "some transporte e transferência",
       detalhe: "Some transporte e transferência interestadual.",
       fonte: "lote",
     });

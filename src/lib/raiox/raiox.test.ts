@@ -59,6 +59,13 @@ describe("quais lotes entram no radar", () => {
     expect(entraNoRadar(base, calcularValores(base, CONFIG_PADRAO, new Date("2027-03-01")), CONFIG_PADRAO)).toBe(false));
 });
 
+describe("fotos", () => {
+  it("avisa quando o leiloeiro não publicou fotos", () => {
+    expect(raioX({ ...base, fotos: [] }, procOk, CONFIG_PADRAO, agora).riscos.map((r) => r.id)).toContain("sem-fotos");
+    expect(raioX({ ...base, fotos: [{ url: "x.jpg" }] }, procOk, CONFIG_PADRAO, agora).riscos.map((r) => r.id)).not.toContain("sem-fotos");
+  });
+});
+
 describe("valores", () => {
   const r = raioX(base, procOk, CONFIG_PADRAO, agora);
   it("usa o lance mínimo da 2ª praça", () => {

@@ -1,3 +1,4 @@
+import { motivosPrincipais } from "@/components/CardLote";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -19,6 +20,8 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
   const r = await obterLote(id);
   if (!r) notFound();
   const { lote, processo, raiox, cfg, conferencia, leiloeiro } = r;
+  const motivos = motivosPrincipais(raiox.riscos, 5);
+  const principal = raiox.riscos.find((x) => x.nivel === "critico");
   const v = raiox.valores;
   const aj = lote.ajustes ?? {};
   const encerra = v.praca === "1a" ? lote.data1aPraca : lote.data2aPraca;
@@ -45,19 +48,40 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
               </button>
             </form>
           </div>
-          <Veredito v={raiox.veredito} conferido={conferencia?.conferidoPorHumano} grande />
+          <Veredito
+            v={raiox.veredito}
+            conferido={conferencia?.conferidoPorHumano}
+            grande
+            sub={principal ? (principal.curto ? `${principal.titulo}: ${principal.curto}` : principal.titulo) : undefined}
+          />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Tile titulo={v.origemLance} valor={brl(v.lanceBase)} />
             <Tile titulo="Encerramento" valor={dataBR(encerra, true)} />
             <Tile titulo="Custo total" valor={brl(v.custoTotal)} />
             <Tile titulo="Abaixo da FIPE" valor={pct(v.descontoFipePct)} destaque={(v.descontoFipePct ?? 0) >= cfg.descontoMinimoPct} />
           </div>
-          <p className={`flex gap-2 text-sm ${raiox.veredito === "nao_recomendado" ? "text-ruim" : "text-slate-700"}`}>
-            <span className="font-bold">{raiox.veredito === "nao_recomendado" ? "✕" : raiox.veredito === "atencao" ? "!" : "✓"}</span>
-            {raiox.resumo}
-          </p>
+          {motivos.length ? (
+            <ul className="space-y-1 text-sm" aria-label="Por quê">
+              {motivos.map((x) => (
+                <li key={x.id + x.fonte} className="flex gap-2">
+                  <span className={`w-4 shrink-0 text-center font-bold ${x.nivel === "critico" ? "text-ruim" : x.nivel === "alto" ? "text-alerta" : "text-yellow-700"}`}>
+                    {x.nivel === "critico" ? "✕" : x.nivel === "alto" ? "!" : "•"}
+                  </span>
+                  <span>
+                    <span className="font-semibold">{x.titulo}</span>
+                    {x.curto && <span className="text-slate-600">: {x.curto}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="flex gap-2 text-sm text-slate-700">
+              <span className="font-bold">✓</span>
+              {raiox.resumo}
+            </p>
+          )}
           <div className="mt-auto flex flex-wrap gap-2">
-            {lote.url && <a href={lote.url} target="_blank" className="botao">↗ Acessar leilão</a>}
+            {lote.url && <a href={lote.url} target="_blank" rel="noopener noreferrer" className="botao">Ver no leiloeiro ↗</a>}
             {lote.editalUrl && <a href={lote.editalUrl} target="_blank" className="botao-sec">Edital</a>}
             {processo?.urlEsaj && <a href={processo.urlEsaj} target="_blank" className="botao-sec">Processo no e-SAJ</a>}
           </div>
