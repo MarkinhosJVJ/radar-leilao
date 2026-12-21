@@ -73,10 +73,11 @@ async function executar(db: DB, op: OpcoesVarredura): Promise<ResultadoVarredura
     .where(and(eq(coletas.status, "rodando"), lt(coletas.inicio, new Date(Date.now() - TRAVA_MS))));
 
   const feitas: Coleta[] = [];
+  // Guarda o último minuto para ler os editais e buscar FIPE/processos.
   for (const c of conectores) {
-    feitas.push(await coletarFonte(db, c, { ...op, log }, fim));
+    feitas.push(await coletarFonte(db, c, { ...op, log }, fim - 60_000));
   }
-  await completarEditais(db, env("COLETA_LIMITE_EDITAIS", 30), fim, log);
+  await completarEditais(db, env("COLETA_LIMITE_EDITAIS", 80), fim - 20_000, log);
   const fipe = await completarFipe(db, op.limiteFipe ?? env("COLETA_LIMITE_FIPE", 200), fim, log);
   const proc = await completarProcessos(db, op.limiteEsaj ?? env("COLETA_LIMITE_ESAJ", 40), fim, log);
   return { coletas: feitas, fipe, processos: proc };
