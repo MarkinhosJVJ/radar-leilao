@@ -12,4 +12,5 @@ import { zuk } from "./zuk";
  */
 export const CONECTORES: Conector[] = [mega, grupoLance, zuk, sodre, ...DEGRAU, publicjud];
 
+export { DEGRAU };
 export type { Conector, LoteColetado, Resumo } from "./tipos";
