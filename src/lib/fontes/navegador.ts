@@ -105,7 +105,8 @@ export function lerItemDetalhes(i: ItemRecebido): LoteColetado | null {
   const comarca = /^Comarca:\s*(.+)$/m.exec(texto)?.[1];
 
   const iJud = ls.findIndex((l) => /^LEIL[ÃA]O JUDICIAL$/i.test(l));
-  const cabecalho = ls[iJud - 1] ?? "";
+  // "Veículo Nissan March em Salto/SP": a cidade não faz parte do modelo.
+  const cabecalho = (ls[iJud - 1] ?? "").replace(/\s+em\s+[^/]+\/[A-Z]{2}\s*$/i, "").replace(/^Ve[íi]culo\s+(da marca\s+)?/i, "");
   const iDet = ls.indexOf("Detalhes do Lote");
   const iFim = ls.findIndex((l, k) => k > iDet && /^(Local de Exposi[çc][ãa]o|Observa[çc][õo]es do Lote)$/i.test(l));
   const descricao = ls
@@ -119,7 +120,7 @@ export function lerItemDetalhes(i: ItemRecebido): LoteColetado | null {
     definidos({ avaliacao, comissaoPct, vara: vara && comarca ? `${vara} - ${comarca}` : vara }),
     extrairDoTexto(`${cabecalho}\n${descricao}`),
   );
-  const marcaModelo = e.marca && e.modelo ? `${e.marca} ${e.modelo}` : cabecalho.replace(/\s+em\s+[^/]+\/[A-Z]{2}$/i, "");
+  const marcaModelo = e.marca && e.modelo ? `${e.marca} ${e.modelo}` : cabecalho;
   const ano = e.marca && e.modelo && e.anoModelo ? (e.anoFabricacao ? ` ${e.anoFabricacao}/${e.anoModelo}` : ` ${e.anoModelo}`) : "";
 
   const origem = new URL(i.url).origin;

@@ -25,7 +25,7 @@ describe("leiloeiros lidos pelo navegador", () => {
       edital: "/bens/0000006291/edital-do-leilao-6b04552105c23.pdf",
     })!;
     expect(l.idExterno).toBe("apiceleiloes-17948");
-    expect(l.titulo).toMatch(/Nissan March/i);
+    expect(l.titulo).toBe("Nissan March 2015/2016");
     expect(l.campos).toMatchObject({
       processo: "0002831-12.2018.8.26.0286",
       cidade: "Salto",
