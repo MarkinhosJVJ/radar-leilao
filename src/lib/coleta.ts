@@ -2,7 +2,7 @@ import "server-only";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { getDb, type DB } from "@/lib/db";
 import { coletas, fipeCache, leiloeiros, lotes, processos, type Coleta, type Lote, type NovoLote } from "@/lib/db/schema";
-import { CONECTORES, DEGRAU, type Conector, type LoteColetado, type Resumo } from "@/lib/fontes/coleta";
+import { CONECTORES, GRUPOS, type Conector, type LoteColetado, type Resumo } from "@/lib/fontes/coleta";
 import { definidos, ehCarro } from "@/lib/fontes/coleta/util";
 import { ehTJSP, extrairNumeroCNJ } from "@/lib/fontes/esaj";
 import { limitarConsultasFipe, SemOrcamentoFipe, usarCacheFipe } from "@/lib/fontes/fipe";
@@ -65,9 +65,9 @@ export function varreduraEmAndamento() {
 async function executar(db: DB, op: OpcoesVarredura): Promise<ResultadoVarredura> {
   const log = op.log ?? (() => {});
   const fim = Date.now() + (op.prazoMs ?? env("COLETA_PRAZO_MS", PRAZO_PADRAO));
-  // "degrau" = todos os sites da plataforma Degrau de uma vez (um só agendamento).
+  // "degrau" / "sishp" = todos os sites daquela plataforma de uma vez (um só agendamento).
   const conectores = CONECTORES.filter(
-    (c) => !op.fontes || op.fontes.includes(c.slug) || (op.fontes.includes("degrau") && DEGRAU.includes(c)),
+    (c) => !op.fontes || op.fontes.includes(c.slug) || Object.entries(GRUPOS).some(([g, cs]) => op.fontes!.includes(g) && cs.includes(c)),
   );
   // Coletas que ficaram "rodando" porque o servidor caiu no meio.
   await db

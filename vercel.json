@@ -48,6 +48,11 @@
       "timezone": "America/Sao_Paulo",
       "function": "api/agendado"
     },
+    "busca-sishp": {
+      "schedule": "40 5,11,17,23 * * *",
+      "timezone": "America/Sao_Paulo",
+      "function": "api/agendado"
+    },
     "busca-degrau": {
       "schedule": "45 5,11,17,23 * * *",
       "timezone": "America/Sao_Paulo",
