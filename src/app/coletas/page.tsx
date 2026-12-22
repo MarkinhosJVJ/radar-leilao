@@ -15,8 +15,14 @@ const STATUS = {
 
 /** Sites que bloqueiam acesso automático: só dá para importar o lote pelo link ou texto. */
 const BLOQUEADOS = [
+  "Leilão VIP (leilaovip.com.br)",
   "Lance Leilões",
-  "Leilão Eletrônico",
+  "Ápice",
+  "WSP",
+  "Tribuna Leilões",
+  "3 Torres",
+  "Amaral",
+  "Milan",
   "Tabaleiloes",
   "Legis Leilões",
   "GPAI",
