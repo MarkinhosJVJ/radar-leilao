@@ -40,8 +40,11 @@ export function lerLoteVip(url: string, html: string): LoteColetado | null {
     if (!qual || !/^\d{2}\/\d{2}\/\d{4}/.test(ls[i + 1] ?? "") || !/^R\$/.test(ls[i + 2] ?? "")) return;
     aplicarPraca(praca, qual === "1" ? "1ª" : qual === "2" ? "2ª" : "única", ls[i + 1], ls[i + 2]);
   });
-  const iAval = ls.findIndex((l) => /^Avalia[çc][ãa]o$/i.test(l));
-  const avaliacao = iAval >= 0 ? dinheiro(ls[iAval + 1]) : undefined;
+  // "Avaliação" aparece mais de uma vez (uma delas seguida do incremento, ex.: R$ 200): vale a maior.
+  const avaliacoes = ls
+    .map((l, i) => (/^Avalia[çc][ãa]o:?$/i.test(l) && /^R\$/.test(ls[i + 1] ?? "") ? dinheiro(ls[i + 1]) : undefined))
+    .filter((v): v is number => v !== undefined);
+  const avaliacao = avaliacoes.length ? Math.max(...avaliacoes) : undefined;
 
   const e = completar(praca, definidos({ avaliacao }), extrairDoTexto(`${cabecalho}\n${texto}`));
   // "Cidade: CAMPINAS Estado: SP CEP: ..."
