@@ -10,6 +10,7 @@ export function scriptVip(radar: string): string {
   const js = `(async()=>{
 const R=${JSON.stringify(radar)};
 if(!/(^|\\.)leilaovip\\.com\\.br$/.test(location.hostname)){alert('Abra a busca do Leilão VIP (leilaovip.com.br) e clique de novo.');return}
+for(let i=0;i<15&&!document.querySelector('a[href*="/evento/anuncio/"]')&&!location.pathname.includes('/evento/anuncio/');i++)await new Promise(r=>setTimeout(r,1000));
 let u=[...new Set([...document.querySelectorAll('a[href*="/evento/anuncio/"]')].map(a=>a.href.split('?')[0].split('#')[0]))];
 if(!u.length&&location.pathname.includes('/evento/anuncio/'))u=[location.href.split('?')[0]];
 if(!u.length){alert('Nenhum lote nesta página.');return}

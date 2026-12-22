@@ -190,11 +190,12 @@ export async function receberDoNavegador(
       else if (r === "atualizado") n.atualizados++;
       else n.ignorados++;
     }
-    const fim = Date.now() + 40_000;
+    // FIPE e processo primeiro (rápidos); os editais (PDF) com o tempo que sobrar.
+    const fim = Date.now() + 60_000;
     const log = (m: string) => console.log(`[${fonte.slug}] ${m}`);
-    await completarEditais(db, 20, fim - 20_000, log);
-    await completarFipe(db, 30, fim - 8_000, log);
-    await completarProcessos(db, 15, fim, log);
+    await completarFipe(db, 30, fim - 35_000, log);
+    await completarProcessos(db, 15, fim - 20_000, log);
+    await completarEditais(db, 20, fim, log);
   } catch (e) {
     erros.push((e as Error).message);
   }

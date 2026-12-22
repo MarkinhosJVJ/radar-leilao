@@ -1,8 +1,8 @@
 import * as cheerio from "cheerio";
 import { extrairNumeroCNJ } from "@/lib/fontes/esaj";
-import { extrairDoTexto } from "@/lib/importar/extrair";
+import { dinheiro, extrairDoTexto, type Extraido } from "@/lib/importar/extrair";
 import type { LoteColetado } from "./coleta/tipos";
-import { cidadeUf, completar, definidos, linhas } from "./coleta/util";
+import { aplicarPraca, cidadeUf, completar, definidos, linhas } from "./coleta/util";
 
 /**
  * Leilão VIP (leilaovip.com.br, os judiciais da VIP Leilões).
@@ -33,7 +33,17 @@ export function lerLoteVip(url: string, html: string): LoteColetado | null {
   const fimDesc = ls.findIndex((l, i) => i > iDesc && /^Nos leil[õo]es judiciais, de qualquer natureza/i.test(l));
   const descricao = ls.slice(iDesc + 1, fimDesc > 0 ? fimDesc : undefined).join("\n");
 
-  const e = extrairDoTexto(`${cabecalho}\n${texto}`);
+  // Praças: "1º Leilão / 07/01/2027 14:45 / R$ 54.193,00", "2º Leilão / ..." ou, no leilão único, "Data / ... / R$ ...".
+  const praca: Extraido = {};
+  ls.forEach((l, i) => {
+    const qual = /^([12])\s*[ºª°o]\s*Leil[ãa]o$/i.exec(l)?.[1] ?? (/^Data$/i.test(l) ? "unica" : undefined);
+    if (!qual || !/^\d{2}\/\d{2}\/\d{4}/.test(ls[i + 1] ?? "") || !/^R\$/.test(ls[i + 2] ?? "")) return;
+    aplicarPraca(praca, qual === "1" ? "1ª" : qual === "2" ? "2ª" : "única", ls[i + 1], ls[i + 2]);
+  });
+  const iAval = ls.findIndex((l) => /^Avalia[çc][ãa]o$/i.test(l));
+  const avaliacao = iAval >= 0 ? dinheiro(ls[iAval + 1]) : undefined;
+
+  const e = completar(praca, definidos({ avaliacao }), extrairDoTexto(`${cabecalho}\n${texto}`));
   // "Cidade: CAMPINAS Estado: SP CEP: ..."
   const loc = /Cidade:\s*(.+?)\s+Estado:\s*([A-Z]{2})\b/i.exec(texto.replace(/\n/g, " "));
   const local = loc ? cidadeUf(`${loc[1]}/${loc[2].toUpperCase()}`) : {};

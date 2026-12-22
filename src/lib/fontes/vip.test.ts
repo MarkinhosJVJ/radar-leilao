@@ -35,6 +35,16 @@ describe("Leilão VIP", () => {
     expect(l.descricao).not.toMatch(/procedimento pós arrematação/);
   });
 
+  it("lê o leilão único (bloco Data)", () => {
+    const unico = html
+      .replace("<div>1º Leilão</div><div>07/01/2027 14:45</div><div>R$ 54.193,00</div>", "")
+      .replace("<div>2º Leilão</div>", "<div>Data</div>");
+    const l = lerLoteVip(URL_LOTE, unico)!;
+    expect(l.campos.lanceMinimo1a).toBeUndefined();
+    expect(l.campos).toMatchObject({ lanceMinimo2a: 32515.8, avaliacao: 54193 });
+    expect(dia(l.campos.data2aPraca)).toBe("2027-01-27");
+  });
+
   it("descarta lote que não é judicial", () => {
     expect(lerLoteVip(URL_LOTE, html.replace("Judicial</li>", "Extrajudicial</li>"))).toBeNull();
   });
