@@ -53,6 +53,11 @@
       "timezone": "America/Sao_Paulo",
       "function": "api/agendado"
     },
+    "busca-supa": {
+      "schedule": "35 5,11,17,23 * * *",
+      "timezone": "America/Sao_Paulo",
+      "function": "api/agendado"
+    },
     "busca-degrau": {
       "schedule": "45 5,11,17,23 * * *",
       "timezone": "America/Sao_Paulo",

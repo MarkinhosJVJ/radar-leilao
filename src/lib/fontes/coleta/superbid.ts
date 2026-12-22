@@ -44,6 +44,20 @@ const LOJAS: Record<number, [string, string]> = {
   16189: ["kronberg.lel.br", "PK Leiloaria Digital"],
   16204: ["olivirogerioleiloes.com.br", "Olivi Rogério Leilões"],
   16274: ["casaleiloeira.com.br", "Casa Leiloeira"],
+  16154: ["pagliarinileiloes.com.br", "Pagliarini Leilões"],
+  16171: ["bnleiloes.com.br", "BN Leilões"],
+  16181: ["planoleiloes.com.br", "Plano Leilões"],
+  16208: ["milanileiloes.com.br", "Milani Leilões"],
+  16218: ["euamoleilao.com.br", "Eu Amo Leilão"],
+  16225: ["cianacionalleiloes.com.br", "Cia Nacional Leilões"],
+  16239: ["correaleiloes.com.br", "Corrêa Leilões"],
+  16244: ["jrfleiloes.com.br", "JRF Leilões"],
+  16247: ["presottoleiloes.com.br", "Presotto Leilões"],
+  16253: ["dilsonmoreira.com.br", "Dilson Moreira Leilões"],
+  16290: ["csleiloes.com.br", "CS Leilões"],
+  16347: ["superlojao.net", "Super Lojão"],
+  16349: ["gaialeiloes.com.br", "Gaia Leilões"],
+  16356: ["paulobrasil.net.br", "Paulo Brasil Leilões"],
 };
 
 type Estagio = { endDate?: string; initialBidValue?: number; isActive?: boolean };
