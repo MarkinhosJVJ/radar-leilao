@@ -1,0 +1,216 @@
+{
+ "offers": [
+  {
+   "id": 5112400,
+   "endDate": "2027-01-14 14:00:00",
+   "price": 14111.79,
+   "store": {
+    "id": 2141,
+    "name": "RMoysés Leilões",
+    "highlight": true,
+    "storeVisibleOnPortal": true,
+    "logoUri": "https://static.s4bdigital.net/logos_empresas/logo_rmoyses_leiloes.jpg"
+   },
+   "auction": {
+    "id": 799172,
+    "desc": "2ª Vara Cível da Comarca de São Carlos/SP",
+    "judicialPracaDescription": "1º Praça",
+    "subMarketplaces": [
+     {
+      "subMarketplaceId": 3,
+      "subMarketplaceDesc": "Judicial"
+     }
+    ]
+   },
+   "eventPipeline": {
+    "id": 1730601,
+    "description": "2ª Vara Cível da Comarca de São Carlos/SP",
+    "currentStage": 1,
+    "stages": [
+     {
+      "eventId": 799172,
+      "eventDesc": "2ª Vara Cível da Comarca de São Carlos/SP",
+      "beginDate": "2027-01-11 14:00:00",
+      "endDate": "2027-01-14 14:00:00",
+      "statusId": 1,
+      "isActive": true,
+      "isAfterMarket": false,
+      "isJudicialDirectSale": null,
+      "initialBidValue": 14111.79,
+      "formattedInitialBidValue": null
+     },
+     {
+      "eventId": 799173,
+      "eventDesc": "2ª Vara Cível da Comarca de São Carlos/SP",
+      "beginDate": "2027-01-14 14:00:00",
+      "endDate": "2027-02-03 14:00:00",
+      "statusId": 5,
+      "isActive": false,
+      "isAfterMarket": false,
+      "isJudicialDirectSale": null,
+      "initialBidValue": 8467.07,
+      "formattedInitialBidValue": null
+     }
+    ]
+   },
+   "seller": {
+    "name": "Tribunal De Justiça Do Estado De São Paulo",
+    "city": "São Carlos"
+   },
+   "offerDescription": {
+    "offerDescription": "Ford Fiesta Street 1.0, 2004/2004, prata Ford Fiesta <p>Um (01) Veículo da marca Ford, Modelo Fiesta Street, 1.0; cor prata, ano modelo 2004/fabricação 2004, Placas DNE-4349.</p><p></p><p><strong>Débitos:</strong></p><p>Licenciamento 2026: R$ 174,08.</p><p></p><p><strong>MULTAS:</strong></p><p>MUNICIPAL (3): R$ 435,23.</p><p>D.E.R. (4): R$ 736,01.</p><p></p><p><strong>Restrição Renajud:</strong></p><p>Penhora, 2ª Vara Cível de São Carlos, processo 566.</p><p>Transferência, 2ª Vara Cível de São Carlos, processo 566.</p><p></p><p>Valores e referências obtidos em consulta realizada em 07/10/2026, através dos portais: Secretaria da Fazenda e Planejamento, Dívida Ativa, Detran, todos do Estado de São Paulo e Senatran.</p><p></p><p>Valor da Avaliação em 25/11/2025: R$ 13.551,00 (treze mil quinhentos e cinquenta e um reais). Valor da Avaliação atualizado pela Tabela Prática do Tribunal de Justiça para os débitos judiciais comuns em out/2026: R$ 14.131,54 (quatorze mil cento e trinta e um reais e cinquenta centavos).</p> 566 Juliana Vaz Teixeira de Mendonça Giglioti Lori Martins Vienna Marcelo Renato Damin, Sérgio Tassin, Edna Soares da Silva 2ª Vara Cível da Comarca de São Carlos/SP 566"
+   },
+   "product": {
+    "shortDesc": "Ford Fiesta Street 1.0, 2004/2004, prata",
+    "detailedDescription": "<p>Um (01) Veículo da marca Ford, Modelo Fiesta Street, 1.0; cor prata, ano modelo 2004/fabricação 2004, Placas DNE-4349.</p><p></p><p><strong>Débitos:</strong></p><p>Licenciamento 2026: R$ 174,08.</p><p></p><p><strong>MULTAS:</strong></p><p>MUNICIPAL (3): R$ 435,23.</p><p>D.E.R. (4): R$ 736,01.</p><p></p><p><strong>Restrição Renajud:</strong></p><p>Penhora, 2ª Vara Cível de São Carlos, processo 566.</p><p>Transferência, 2ª Vara Cível de São Carlos, processo 566.</p><p></p><p>Valores e referências obtidos em consulta realizada em 07/10/2026, através dos portais: Secretaria da Fazenda e Planejamento, Dívida Ativa, Detran, todos do Estado de São Paulo e Senatran.</p><p></p><p>Valor da Avaliação em 25/11/2025: R$ 13.551,00 (treze mil quinhentos e cinquenta e um reais). Valor da Avaliação atualizado pela Tabela Prática do Tribunal de Justiça para os débitos judiciais comuns em out/2026: R$ 14.131,54 (quatorze mil cento e trinta e um reais e cinquenta centavos).</p>",
+    "location": {
+     "displayOnMap": false,
+     "city": "São Carlos - SP",
+     "state": "São Paulo",
+     "country": "Brasil",
+     "locationGeo": {
+      "lat": -22.017567,
+      "lon": -47.874047
+     }
+    },
+    "galleryJson": [
+     {
+      "link": "https://ms.sbwebservices.net/photos/ef6c25c0-20aa-40e9-ae0d-910ece0b3555.jpg",
+      "type": "photo"
+     }
+    ]
+   }
+  },
+  {
+   "id": 5133880,
+   "endDate": "2027-02-04 14:00:00",
+   "price": 614341.14,
+   "store": {
+    "id": 16244,
+    "name": "JRF LEILÕES",
+    "highlight": true,
+    "storeVisibleOnPortal": true,
+    "logoUri": "https://static.s4bdigital.net/logos_empresas/logo_jrf_leiloes.png"
+   },
+   "auction": {
+    "id": 804799,
+    "desc": "1ª VARA CÍVEL DE PIRAPOZINHO/SP (2055-2014)",
+    "judicialPracaDescription": "1º Praça",
+    "subMarketplaces": [
+     {
+      "subMarketplaceId": 3,
+      "subMarketplaceDesc": "Judicial"
+     }
+    ]
+   },
+   "eventPipeline": {
+    "id": 1745285,
+    "description": "1ª VARA CÍVEL DE PIRAPOZINHO/SP (2055-2014)",
+    "currentStage": 1,
+    "stages": [
+     {
+      "eventId": 804799,
+      "eventDesc": "1ª VARA CÍVEL DE PIRAPOZINHO/SP (2055-2014)",
+      "beginDate": "2027-02-01 14:00:00",
+      "endDate": "2027-02-04 14:00:00",
+      "statusId": 1,
+      "isActive": true,
+      "isAfterMarket": false,
+      "isJudicialDirectSale": null,
+      "initialBidValue": 614341.14,
+      "formattedInitialBidValue": null
+     },
+     {
+      "eventId": 804800,
+      "eventDesc": "1ª VARA CÍVEL DE PIRAPOZINHO/SP (2055-2014)",
+      "beginDate": "2027-02-04 14:00:00",
+      "endDate": "2027-02-24 14:00:00",
+      "statusId": 5,
+      "isActive": false,
+      "isAfterMarket": false,
+      "isJudicialDirectSale": null,
+      "initialBidValue": 307170.56,
+      "formattedInitialBidValue": null
+     }
+    ]
+   },
+   "seller": {
+    "name": "Tribunal de Justiça de São Paulo",
+    "city": "São Paulo"
+   },
+   "offerDescription": {
+    "offerDescription": "DIREITOS DO IMÓVEL OBJETO DA MATRÍCULA 8.994 DO CRI DA COMARCA DE REGENTE FEIJÓ/SP <p><span style=\"color: black;\"><strong><u>DIREITOS DO IMÓVEL OBJETO DA MATRÍCULA 8.994 DO CARTÓRIO DE REGISTRO DE IMÓVEIS DA COMARCA DE REGENTE FEIJÓ/SP:- </u></strong><u>¿</u></span><span><u>UM TERRENO URBANO SEM BENFEITORIAS, SITUADO NO LADO ÍMPAR DA AVENIDA CLEMENTE PEREIRA, DISTANTE PELO LADO DIREITO, VISTO DA FRENTE, 19,83 METROS DO INÍCIO DA CURVA DE CONFLUÊNCIA COM A RUA CINCO, COMPOSTO PELO LOTE Nº 15 DA QUADRA \"F\", DO LOTEAMENTO PARQUE RESIDENCIAL DR. THOMÉ ROCHA, NESTA CIDADE E COMARCA DE REGENTE FEIJÓ, COM AS SEGUINTES MEDIDAS E CONFRONTAÇÕES:- PELA FRENTE, ONDE MEDE 12,00 METROS, COM A AVENIDA CLEMENTE PEREIRA; PELO LADO DIREITO, VISTO DA RUA, ONDE MEDE 28,84 METROS, COM O LOTE Nº 14; PELO LADO ESQUERDO, ONDE MEDE 29,17 METROS, COM O LOTE Nº 16; E, FINALMENTE PELOS FUNDOS, ONDE MEDE 12,00 METROS, COM O LOTE Nº 10, TOTALIZANDO ASSIM A ÁREA DE 348,87 METROS QUADRADOS ¿ CONTENDO COM UMA EDÍCULA DE ALVENARIA NOS FUNDOS, COBERTA DE LAJE, COM APROXIMADAMENTE 85,00 M², CONTENDO UM QUARTO, UMA SALA, UMA COZINHA AMERICANA, UM BANHEIRO E LAVANDERIA, E NA FRENTE UM BARRACÃO COMERCIAL COM COBERTURA DE ZINCO COM APROXIMADAMENTE 185 M²</u></span></p> 1ª VARA CÍVEL DE PIRAPOZINHO/SP (2055-2014) 0001009-89.2020.8.26.0456"
+   },
+   "product": {
+    "shortDesc": "DIREITOS DO IMÓVEL OBJETO DA MATRÍCULA 8.994 DO CRI DA COMARCA DE REGENTE FEIJÓ/SP",
+    "detailedDescription": "<p><span style=\"color: black;\"><strong><u>DIREITOS DO IMÓVEL OBJETO DA MATRÍCULA 8.994 DO CARTÓRIO DE REGISTRO DE IMÓVEIS DA COMARCA DE REGENTE FEIJÓ/SP:- </u></strong><u>¿</u></span><span><u>UM TERRENO URBANO SEM BENFEITORIAS, SITUADO NO LADO ÍMPAR DA AVENIDA CLEMENTE PEREIRA, DISTANTE PELO LADO DIREITO, VISTO DA FRENTE, 19,83 METROS DO INÍCIO DA CURVA DE CONFLUÊNCIA COM A RUA CINCO, COMPOSTO PELO LOTE Nº 15 DA QUADRA \"F\", DO LOTEAMENTO PARQUE RESIDENCIAL DR. THOMÉ ROCHA, NESTA CIDADE E COMARCA DE REGENTE FEIJÓ, COM AS SEGUINTES MEDIDAS E CONFRONTAÇÕES:- PELA FRENTE, ONDE MEDE 12,00 METROS, COM A AVENIDA CLEMENTE PEREIRA; PELO LADO DIREITO, VISTO DA RUA, ONDE MEDE 28,84 METROS, COM O LOTE Nº 14; PELO LADO ESQUERDO, ONDE MEDE 29,17 METROS, COM O LOTE Nº 16; E, FINALMENTE PELOS FUNDOS, ONDE MEDE 12,00 METROS, COM O LOTE Nº 10, TOTALIZANDO ASSIM A ÁREA DE 348,87 METROS QUADRADOS ¿ CONTENDO COM UMA EDÍCULA DE ALVENARIA NOS FUNDOS, COBERTA DE LAJE, COM APROXIMADAMENTE 85,00 M², CONTENDO UM QUARTO, UMA SALA, UMA COZINHA AMERICANA, UM BANHEIRO E LAVANDERIA, E NA FRENTE UM BARRACÃO COMERCIAL COM COBERTURA DE ZINCO COM APROXIMADAMENTE 185 M²</u></span></p>",
+    "location": {
+     "displayOnMap": false,
+     "city": "Regente Feijó - SP",
+     "state": "São Paulo",
+     "country": "Brasil",
+     "locationGeo": {
+      "lat": -22.21886,
+      "lon": -51.306457
+     }
+    },
+    "galleryJson": [
+     {
+      "link": "https://ms.sbwebservices.net/photos/f4d9c72f-eb0a-46b2-bb08-35342a8d1085.jpg",
+      "type": "photo"
+     }
+    ]
+   }
+  },
+  {
+   "id": 5115694,
+   "endDate": "2027-01-18 13:00:00",
+   "price": 3920,
+   "store": {
+    "id": 16137,
+    "name": "NOGUEIRA LEILÕES",
+    "highlight": true,
+    "storeVisibleOnPortal": true,
+    "logoUri": "https://static.s4bdigital.net/logos_empresas/logo_nogueira_leiloes.png"
+   },
+   "auction": {
+    "id": 799296,
+    "desc": "Leilão Judicial JEC - Tupã",
+    "judicialPracaDescription": "Praça Única",
+    "subMarketplaces": [
+     {
+      "subMarketplaceId": 3,
+      "subMarketplaceDesc": "Judicial"
+     }
+    ]
+   },
+   "seller": {
+    "name": "Tribunal De Justiça Do Estado De São Paulo",
+    "city": "São Carlos"
+   },
+   "offerDescription": {
+    "offerDescription": "MOTOCICLETA HONDA/C100 2002 <p><span>UMA MOTOCICLETA HONDA/C100, cor azul, ano de fabricação 2001, modelo 2002, Placa FINAL 2.</span></p> Leilão Judicial JEC - Tupã 1011977-98.2023.8.26.0637"
+   },
+   "product": {
+    "shortDesc": "MOTOCICLETA HONDA/C100 2002",
+    "detailedDescription": "<p><span>UMA MOTOCICLETA HONDA/C100, cor azul, ano de fabricação 2001, modelo 2002, Placa FINAL 2.</span></p>",
+    "location": {
+     "displayOnMap": false,
+     "city": "Tupã - SP",
+     "state": "São Paulo",
+     "country": "Brasil",
+     "locationGeo": {
+      "lat": -21.93296,
+      "lon": -50.507594
+     }
+    },
+    "galleryJson": [
+     {
+      "link": "https://ms.sbwebservices.net/photos/e123d8b1-6cd4-4983-acd8-ba0a71180efb.jpg",
+      "type": "photo"
+     }
+    ]
+   }
+  }
+ ]
+}

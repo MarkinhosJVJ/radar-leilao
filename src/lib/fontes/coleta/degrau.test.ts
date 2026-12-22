@@ -61,6 +61,25 @@ describe("Plataforma Degrau", () => {
     );
   });
 
+  it("limpa prefixos e sufixos de cidade e nomes sem o carro", () => {
+    expect(tituloDegrau("PRESIDENTE BERNARDES/SP - HONDA/CIVIC LXL 2005/2005", {}, "")).toBe("HONDA/CIVIC LXL 2005/2005");
+    expect(tituloDegrau("VW CROSSFOX GII 2012 - Mirandópolis/SP", {}, "")).toBe("VW CROSSFOX GII 2012");
+    expect(tituloDegrau("- CHEVROLET S10 LTZ - 14/15 - ARAÇATUBA/SP", {}, "")).toBe("CHEVROLET S10 LTZ - 14/15");
+    expect(tituloDegrau("UM VEÍCULO VW/GOL 1.0 2005/2006", {}, "")).toBe("VW/GOL 1.0 2005/2006");
+    expect(tituloDegrau("1(UM) VEÍCULO DE MARCA MODELO, VW/QUANTUM CL 2000", {}, "")).toBe("VW/QUANTUM CL 2000");
+    expect(tituloDegrau("Fabricação 2010", { marca: "Fiat", modelo: "Strada", anoFabricacao: 2010, anoModelo: 2010 }, "")).toBe(
+      "Fiat Strada 2010/2010",
+    );
+  });
+
+  it("pula venda direta (sem data de encerramento)", () => {
+    const xml = `<listings><listing><home_listing_id>9</home_listing_id><name>VW GOL 1.0 2017</name>
+      <url>${SITE}/lote/leilao-de-veiculos-repasse/9/</url>
+      <available_dates_price_config><end_date>1900-01-01T00:00:00</end_date><rate>3000,00 BRL</rate></available_dates_price_config>
+      </listing></listings>`;
+    expect(lerSitemapDegrau(xml, SITE)).toEqual([]);
+  });
+
   it("reconhece veículo pelo nome", () => {
     expect(pareceVeiculo("LOTE 2 - VEÍCULO CHEVROLET/SPACE VAN")).toBe(true);
     expect(pareceVeiculo("BMW Automático 16V Turbo")).toBe(true);

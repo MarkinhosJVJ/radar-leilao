@@ -58,7 +58,7 @@ export class ErroSite extends Error {
 
 export async function baixar(
   url: string,
-  opts: { form?: Record<string, string>; tentativas?: number; timeoutMs?: number } = {},
+  opts: { form?: Record<string, string>; tentativas?: number; timeoutMs?: number; accept?: string } = {},
 ): Promise<{ html: string; url: string }> {
   const tentativas = opts.tentativas ?? 3;
   let erro: unknown;
@@ -70,7 +70,7 @@ export async function baixar(
         body: opts.form ? new URLSearchParams(opts.form) : undefined,
         headers: {
           "User-Agent": UA,
-          Accept: "text/html,application/xhtml+xml",
+          Accept: opts.accept ?? "text/html,application/xhtml+xml",
           "Accept-Language": "pt-BR,pt;q=0.9",
           ...(opts.form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
         },

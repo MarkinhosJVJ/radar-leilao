@@ -33,7 +33,7 @@ export function pareceVeiculo(titulo: string): boolean {
 
 /** "2027-02-04T15:30:00" (hora de Brasília, sem fuso) → Date. */
 function dataIso(s: string | undefined): Date | undefined {
-  if (!s || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return undefined;
+  if (!s || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s) || s.startsWith("1900")) return undefined;
   const d = new Date(`${s.slice(0, 19)}-03:00`);
   return Number.isNaN(d.getTime()) ? undefined : d;
 }
@@ -76,6 +76,8 @@ export function lerSitemapDegrau(xml: string, site: string): Resumo[] {
       .children("available_dates_price_config")
       .map((_, p) => ({ fim: dataIso($(p).children("end_date").text().trim()), valor: centavos($(p).children("rate").text()) }))
       .get();
+    // Venda direta / repasse: sem data de encerramento (1900-01-01). Não é leilão judicial.
+    if (!pracas.some((p) => p.fim)) return;
     const campos: Extraido = {};
     if (pracas.length >= 2) {
       campos.data1aPraca = pracas[0].fim;
@@ -109,20 +111,27 @@ export function lerSitemapDegrau(xml: string, site: string): Resumo[] {
  * Se o site só deu o tipo do leilão, monta pela marca/modelo/ano da descrição.
  */
 export function tituloDegrau(nome: string, e: Extraido, descricao: string): string {
-  const doEndereco = /^leilao de veiculos?\b/i.test(nome);
-  if (doEndereco && e.marca && e.modelo) {
+  const pelaFicha = () => {
+    if (!e.marca || !e.modelo) return undefined;
     const ano = e.anoFabricacao && e.anoModelo ? ` ${e.anoFabricacao}/${e.anoModelo}` : e.anoModelo ? ` ${e.anoModelo}` : "";
     return `${e.marca} ${e.modelo}${ano}`;
-  }
-  if (doEndereco) return (descricao.split("\n")[0] ?? nome).slice(0, 120);
-  return nome
+  };
+  const doEndereco = /^leilao de veiculos?\b/i.test(nome);
+  if (doEndereco) return pelaFicha() ?? (descricao.split("\n")[0] ?? nome).slice(0, 120);
+  const limpo = nome
     .replace(/^LOTE\s*\d+\s*[-–:]\s*/i, "")
     .replace(/^(em\s+)?[^|–]{2,40}\((SP|[A-Z]{2})\)\s*\|\s*/i, "")
     .replace(/^em\s+[^–|]{2,40}\/[A-Z]{2}\s*[–|-]\s*/i, "")
+    .replace(/^[^–|/-]{2,40}\/SP\s*[–-]\s*/i, "") // "PRESIDENTE BERNARDES/SP - HONDA/CIVIC"
+    .replace(/\s*[–-]\s*[^–-]{2,40}\/SP\s*$/i, "") // "VW CROSSFOX 2012 - Mirandópolis/SP"
     .replace(/\s*[–|-]\s*at[ée]\s+\d+%.*$/i, "")
-    .replace(/^VE[ÍI]CULO\s+/i, "")
+    .replace(/^[-–\s]+/, "")
+    .replace(/^(\d+\s*\(um\)\s*|um\s+)?ve[íi]culo\s+(de\s+)?(marca\s*\/?\s*modelo\s*,?\s*)?/i, "")
     .replace(/\s*\|\s*[^|]*$/, "")
     .trim();
+  // Nome sem o carro ("Fabricação 2010", "Ano de fabricação 2009"): vale a marca/modelo da descrição.
+  if (!pareceVeiculo(limpo)) return pelaFicha() ?? limpo;
+  return limpo;
 }
 
 /** Página do lote → veículo, ou nada se o leilão não for judicial. */
@@ -180,28 +189,88 @@ export function lerLoteDegrau(html: string, r: Resumo, site: string): LoteColeta
   ];
 }
 
+/** "/lote/leilao-de-veiculos-repasse/38384/" → "leilao-de-veiculos-repasse" (o leilão a que o lote pertence) */
+function eventoDoLote(url: string): string {
+  return /\/lote\/([^/]+)\//.exec(url)?.[1] ?? url;
+}
+
 function conectorDegrau(slug: string, nome: string, site: string): Conector {
+  // Leilões (eventos) que já se mostraram não judiciais nesta varredura: os outros lotes deles nem são abertos.
+  const naoJudiciais = new Set<string>();
   return {
     slug,
     nome,
     site,
     async listar() {
+      naoJudiciais.clear();
       const { html } = await baixar(`${site}/sitemap.xml`);
       return lerSitemapDegrau(html, site);
     },
     async detalhar(r) {
+      const evento = eventoDoLote(r.url);
+      if (naoJudiciais.has(evento)) return [];
       const { html } = await baixar(r.url);
-      return lerLoteDegrau(html, r, site);
+      const lotes = lerLoteDegrau(html, r, site);
+      if (!lotes.length) naoJudiciais.add(evento);
+      return lotes;
     },
   };
 }
 
-/** Leiloeiros de SP que usam a plataforma Degrau. */
-export const DEGRAU: Conector[] = [
-  conectorDegrau("positivo", "Positivo Leilões", "https://www.positivoleiloes.com.br"),
-  conectorDegrau("silva", "Silva Leilões", "https://www.silvaleiloes.com.br"),
-  conectorDegrau("leilaoeletronico.com.br", "Leilão Eletrônico", "https://www.leilaoeletronico.com.br"),
-  conectorDegrau("leilaonet.com.br", "Leilão Net", "https://www.leilaonet.com.br"),
-  conectorDegrau("upleilao.com.br", "UP Leilão", "https://www.upleilao.com.br"),
-  conectorDegrau("trustbid.com.br", "Trustbid", "https://www.trustbid.com.br"),
+/** [domínio, nome, slug já usado no banco (se houver)] */
+const SITES_DEGRAU: [string, string, string?][] = [
+  ["positivoleiloes.com.br", "Positivo Leilões", "positivo"],
+  ["silvaleiloes.com.br", "Silva Leilões", "silva"],
+  ["leilaoeletronico.com.br", "Leilão Eletrônico"],
+  ["leilaonet.com.br", "Leilão Net"],
+  ["upleilao.com.br", "UP Leilão"],
+  ["trustbid.com.br", "Trustbid"],
+  ["actleiloes.com.br", "Act Leilões"],
+  ["absolutaleiloes.com.br", "Absoluta Leilões"],
+  ["adrianoapolinario.com.br", "Adriano Apolinário"],
+  ["agsleiloes.com.br", "AGS Leilões"],
+  ["agleiloes.com.br", "AG Leilões"],
+  ["alienajud.com.br", "AlienaJud"],
+  ["apabrfleiloes.com.br", "APA & BRF Leilões"],
+  ["arremaxleiloes.com.br", "Arremax Leilões"],
+  ["atrioleiloes.com.br", "Átrio Leilões"],
+  ["bcoleiloes.com.br", "BCO Leilões"],
+  ["casareisleiloes.com.br", "Casa Reis Leilões"],
+  ["crisleiloes.com.br", "Cris Leilões"],
+  ["leiloeiraerikamaciel.com.br", "Erika Maciel Leiloeira"],
+  ["franklinleiloes.com.br", "Franklin Leilões"],
+  ["impactoleiloes.com.br", "Impacto Leilões"],
+  ["insigneleiloes.com.br", "Insigne Leilões"],
+  ["ktzleiloes.com.br", "KTZ Leilões"],
+  ["legalbidleilao.com.br", "Legal Bid"],
+  ["leiloesmager.com.br", "Mager Leilões"],
+  ["mesquitaleiloes.com.br", "Mesquita Leilões"],
+  ["milhaoleiloes.com.br", "Milhão Leilões"],
+  ["multipliqueleiloes.com.br", "Multiplique Leilões"],
+  ["nacionalleiloes.com.br", "Nacional Leilões"],
+  ["nrnleiloes.com.br", "NRN Leilões"],
+  ["pecinileiloes.com.br", "Pecini Leilões"],
+  ["peixotoleiloes.com.br", "Peixoto Leilões"],
+  ["pinheiroleiloes.com.br", "Pinheiro Leilões"],
+  ["portalbayit.com.br", "Portal Bayit"],
+  ["projudleiloes.com.br", "Pró-Jud Leilões"],
+  ["pulseleiloes.com.br", "Pulse Leilões"],
+  ["pwleiloes.com.br", "PW Leilões"],
+  ["raotaleiloes.com.br", "Raota Leilões"],
+  ["selectleiloes.com.br", "Select Leilões"],
+  ["silveiraleiloes.com.br", "Silveira Leilões"],
+  ["sublimeleiloes.com.br", "Sublime Leilões"],
+  ["tabaleiloes.com.br", "Taba Leilões"],
+  ["telesleiloes.com.br", "Teles Leilões"],
+  ["teza.com.br", "Teza Leilões"],
+  ["douglasleiloeiro.com.br", "Tupinambá Leilões"],
+  ["vendasjudiciais.com.br", "Vendas Judiciais"],
+  ["vianaleiloes.com.br", "Viana Leilões"],
+  ["vivaleiloes.com.br", "Viva Leilões"],
+  ["zallileiloes.com.br", "Zalli Leilões"],
 ];
+
+/** Leiloeiros (do diretório de leiloarias de SP) que usam a plataforma Degrau. */
+export const DEGRAU: Conector[] = SITES_DEGRAU.map(([dominio, nome, slug]) =>
+  conectorDegrau(slug ?? dominio, nome, `https://www.${dominio}`),
+);
