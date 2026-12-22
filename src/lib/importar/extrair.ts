@@ -161,7 +161,8 @@ export function extrairDoTexto(textoOriginal: string): Extraido {
     /(?:local(?:izacao)?(?: do (?:bem|veiculo))?|cidade|comarca de|patio)[:\s]+(?:[^\n]{0,60}?[-,]\s*)?([a-zà-ú' ]{3,40}?)\s*[/-]\s*([a-z]{2})\b/i.exec(
       textoOriginal,
     ) ?? /\b([A-ZÀ-Ú][A-ZÀ-Úa-zà-ú' ]{2,40})\s*\/\s*(SP|RJ|MG|PR|SC|RS|GO|MS|MT|BA|PE|CE|ES|DF)\b/.exec(textoOriginal);
-  if (local) {
+  // "consta no site do Detran/SP" não é cidade.
+  if (local && !/detran|ciretran|\bsite\b|consta|informad/i.test(local[1])) {
     e.cidade = local[1].trim().replace(/\s+/g, " ").toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
     e.uf = local[2].toUpperCase();
   }

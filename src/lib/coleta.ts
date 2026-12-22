@@ -136,6 +136,11 @@ async function coletarFonte(db: DB, c: Conector, op: OpcoesVarredura, fim: numbe
           n.ignorados++;
           continue;
         }
+        // A listagem pode não dizer o estado ("não informado"); a página do lote diz.
+        if (d.campos.uf && d.campos.uf.toUpperCase() !== "SP") {
+          n.ignorados++;
+          continue;
+        }
         const r2 = await gravar(db, c, fonteId, d);
         if (r2 === "novo") n.novos++;
         else if (r2 === "atualizado") n.atualizados++;

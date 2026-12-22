@@ -43,9 +43,14 @@ export function absoluta(href: string | undefined, base: string): string | undef
 }
 
 /** "Araçatuba, SP" / "São Paulo / SP - Vila Lageado" / "ITAPIRA/SP" → cidade e UF. */
+const UFS = new Set(
+  "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" "),
+);
+
+/** "Campinas/SP" → { cidade, uf }. Sigla que não é estado ("NI", "SI": não informado) vira vazio. */
 export function cidadeUf(s: string | undefined): { cidade?: string; uf?: string } {
   const m = /([A-Za-zÀ-ú' .-]{2,60}?)\s*[,/–-]\s*([A-Z]{2})\b/.exec(s ?? "");
-  if (!m) return {};
+  if (!m || !UFS.has(m[2])) return {};
   const cidade = m[1]
     .trim()
     .toLowerCase()

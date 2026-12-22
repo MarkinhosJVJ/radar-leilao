@@ -156,6 +156,9 @@ describe("filtros", () => {
   it("cidade e UF", () => {
     expect(cidadeUf("São José dos Campos / SP - Jardim")).toEqual({ cidade: "São José dos Campos", uf: "SP" });
     expect(cidadeUf("Rua Guiomar Novaes, Araçatuba, SP")).toEqual({ cidade: "Araçatuba", uf: "SP" });
+    // A Mega usa "NI"/"SI" quando não informa o estado: não é estado, fica vazio (e o lote não é descartado).
+    expect(cidadeUf("Não Informando - NI")).toEqual({});
+    expect(cidadeUf("Sem Informação / SI")).toEqual({});
   });
 });
 
