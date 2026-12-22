@@ -3,7 +3,9 @@ import { buscarAgora } from "@/app/acoes";
 import { AtualizaSozinho } from "@/components/AtualizaSozinho";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { contarLotesPorFonte, ultimasColetas, varreduraEmAndamento } from "@/lib/coleta";
+import { FavoritoVip } from "@/components/FavoritoVip";
 import { CONECTORES } from "@/lib/fontes/coleta";
+import { VIP } from "@/lib/fontes/vip";
 import { dataBR } from "@/lib/formato";
 
 const STATUS = {
@@ -13,9 +15,11 @@ const STATUS = {
   erro: { txt: "Erro", cor: "bg-rose-100 text-rose-800" },
 } as const;
 
+const BUSCA_VIP =
+  "https://www.leilaovip.com.br/pesquisa/index?Filtro.CategoriaEvento=2&Filtro.CategoriaId=3170e50e-7ad7-46ce-989a-b1880160be94&Filtro.SubCategoriasId=12b5df1f-8346-4127-8e9c-b1880161b5e6&Filtro.LocalEstadoId=SP";
+
 /** Sites que bloqueiam acesso automático: só dá para importar o lote pelo link ou texto. */
 const BLOQUEADOS = [
-  "Leilão VIP (leilaovip.com.br)",
   "Lance Leilões",
   "Ápice",
   "WSP",
@@ -93,7 +97,7 @@ export default async function Coletas({ searchParams }: PageProps<"/coletas">) {
                 return (
                   <tr key={h.id} className="border-t border-slate-100 align-top">
                     <td className="py-1.5 pr-3 whitespace-nowrap">{dataBR(h.inicio, true)}</td>
-                    <td className="pr-3">{CONECTORES.find((c) => c.slug === h.fonte)?.nome ?? h.fonte}</td>
+                    <td className="pr-3">{CONECTORES.find((c) => c.slug === h.fonte)?.nome ?? (h.fonte === VIP.slug ? VIP.nome : h.fonte)}</td>
                     <td className="pr-3">
                       <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${st.cor}`}>{st.txt}</span>
                     </td>
@@ -112,6 +116,20 @@ export default async function Coletas({ searchParams }: PageProps<"/coletas">) {
         ) : (
           <p className="text-sm text-slate-600">Nenhuma busca ainda. Clique em “Buscar agora”.</p>
         )}
+      </section>
+
+      <section className="cartao space-y-2 p-4 text-sm text-slate-600">
+        <h2 className="font-semibold text-slate-900">Leilão VIP (pelo seu navegador)</h2>
+        <p>
+          O Leilão VIP barra a busca automática. Para trazer os carros de lá: arraste o botão abaixo para a barra de
+          favoritos (uma vez só). Depois, abra a{" "}
+          <a className="underline" href={BUSCA_VIP} target="_blank" rel="noreferrer">
+            busca de carros judiciais de SP no Leilão VIP
+          </a>{" "}
+          e clique no favorito. Ele lê os lotes da página e manda para o radar, que grava, busca a FIPE e o processo.
+          Vale repetir uma vez por semana.
+        </p>
+        <FavoritoVip />
       </section>
 
       <section className="cartao space-y-1 p-4 text-sm text-slate-600">

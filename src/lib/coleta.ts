@@ -163,6 +163,49 @@ async function coletarFonte(db: DB, c: Conector, op: OpcoesVarredura, fim: numbe
   return final;
 }
 
+/**
+ * Lotes que o navegador da pessoa leu e enviou (sites que barram robôs, como o Leilão VIP).
+ * Grava como uma coleta comum e já busca FIPE e processo dos novos.
+ */
+export async function receberDoNavegador(
+  fonte: { slug: string; nome: string; site: string },
+  itens: LoteColetado[],
+  lidos: number,
+): Promise<Coleta> {
+  const db = await getDb();
+  const [reg] = await db.insert(coletas).values({ fonte: fonte.slug }).returning();
+  const n = { encontrados: itens.length, novos: 0, atualizados: 0, ignorados: lidos - itens.length };
+  const erros: string[] = [];
+  const c: Conector = { ...fonte, listar: async () => [], detalhar: async () => [] };
+  try {
+    const fonteId = await garantirLeiloeiro(db, fonte, fonte.slug);
+    for (const d of itens) {
+      const carro = ehCarro(`${d.titulo} ${d.campos.marca ?? ""} ${d.campos.modelo ?? ""} ${d.descricao.slice(0, 400)}`);
+      if (!carro || (d.campos.uf && d.campos.uf.toUpperCase() !== "SP")) {
+        n.ignorados++;
+        continue;
+      }
+      const r = await gravar(db, c, fonteId, d);
+      if (r === "novo") n.novos++;
+      else if (r === "atualizado") n.atualizados++;
+      else n.ignorados++;
+    }
+    const fim = Date.now() + 40_000;
+    const log = (m: string) => console.log(`[${fonte.slug}] ${m}`);
+    await completarEditais(db, 20, fim - 20_000, log);
+    await completarFipe(db, 30, fim - 8_000, log);
+    await completarProcessos(db, 15, fim, log);
+  } catch (e) {
+    erros.push((e as Error).message);
+  }
+  const [final] = await db
+    .update(coletas)
+    .set({ ...n, erros, status: erros.length ? "erro" : "ok", fim: new Date() })
+    .where(eq(coletas.id, reg.id))
+    .returning();
+  return final;
+}
+
 function pracas(k?: Partial<LoteColetado["campos"]>) {
   return {
     data1aPraca: k?.data1aPraca,
