@@ -9,6 +9,7 @@ import { FipePicker } from "@/components/FipePicker";
 import { COR_NIVEL, ROTULO_NIVEL, Veredito } from "@/components/Veredito";
 import { obterLote } from "@/lib/dados";
 import { brl, dataBR, paraInputData, pct } from "@/lib/formato";
+import { dataDoPreco, precoDa2aPraca } from "@/lib/raiox";
 import { CHECKLIST } from "@/lib/raiox/conferencia";
 
 const PRACA = { "1a": "1ª praça", "2a": "2ª praça", encerrado: "Encerrado", indefinida: "Não informada" } as const;
@@ -24,7 +25,8 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
   const principal = raiox.riscos.find((x) => x.nivel === "critico");
   const v = raiox.valores;
   const aj = lote.ajustes ?? {};
-  const encerra = v.praca === "1a" ? lote.data1aPraca : lote.data2aPraca;
+  const de2a = precoDa2aPraca(v);
+  const encerra = dataDoPreco(lote, v);
 
   return (
     <div className="space-y-6">
@@ -56,7 +58,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
           />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Tile titulo={v.origemLance} valor={brl(v.lanceBase)} />
-            <Tile titulo="Encerramento" valor={dataBR(encerra, true)} />
+            <Tile titulo={de2a ? "Data da 2ª praça" : "Encerramento"} valor={dataBR(encerra, true)} />
             <Tile titulo="Custo total" valor={brl(v.custoTotal)} />
             <Tile titulo="Abaixo da FIPE" valor={pct(v.descontoFipePct)} destaque={(v.descontoFipePct ?? 0) >= cfg.descontoMinimoPct} />
           </div>

@@ -19,17 +19,29 @@ export function pracaAtual(lote: LoteRaioX, agora: Date): Praca {
 /**
  * O lote entra no radar? Foco é a 2ª praça:
  * - 2ª praça ou praça única: sempre;
- * - 1ª praça com a 2ª já marcada: sim (é oportunidade de 2ª praça que vem aí);
- * - só 1ª praça: com desconto sobre a FIPE de pelo menos `desconto1aPracaPct`, ou sem FIPE
- *   ainda (não dá para medir, então não descarta: pode ser uma ótima oportunidade);
+ * - 1ª praça: com desconto sobre a FIPE de pelo menos `desconto1aPracaPct`. Se a 2ª praça já
+ *   tem lance mínimo, o desconto é medido sobre ele (é o preço que vai valer de verdade);
+ * - 1ª praça sem FIPE, ou com a 2ª marcada mas sem preço: entra (não dá para medir, então não
+ *   descarta: pode ser uma ótima oportunidade);
  * - encerrado: não. Sem datas (importado à mão, incompleto): sim, para você completar.
  */
 export function entraNoRadar(lote: LoteRaioX, v: Valores, cfg: Config): boolean {
   if (v.praca === "encerrado") return false;
   if (v.praca !== "1a") return true;
-  if (lote.data2aPraca || lote.lanceMinimo2a) return true;
+  if (lote.data2aPraca && !lote.lanceMinimo2a) return true;
   if (v.descontoFipePct == null) return true;
   return v.descontoFipePct >= cfg.desconto1aPracaPct;
+}
+
+/** Em 1ª praça, o preço analisado é o mínimo da 2ª praça (a 1ª ainda vai acontecer, sem desconto). */
+export function precoDa2aPraca(v: Pick<Valores, "praca" | "origemLance">): boolean {
+  return v.praca === "1a" && v.origemLance === "lance mínimo da 2ª praça";
+}
+
+/** Data do leilão em que vale o preço analisado. */
+export function dataDoPreco(lote: Pick<LoteRaioX, "data1aPraca" | "data2aPraca">, v: Pick<Valores, "praca" | "origemLance">): Date | null {
+  if (precoDa2aPraca(v)) return lote.data2aPraca ?? null;
+  return (v.praca === "1a" ? lote.data1aPraca : lote.data2aPraca) ?? null;
 }
 
 /** Lê no texto se os débitos do veículo ficam com quem arremata (null = o texto não diz). */

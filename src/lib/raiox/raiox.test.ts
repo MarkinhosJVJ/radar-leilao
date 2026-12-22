@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG_PADRAO, raioX, type LoteRaioX } from "./index";
-import { aceitaParcelamento, calcularValores, debitosFicamComArrematante, entraNoRadar, pracaAtual } from "./valores";
+import { aceitaParcelamento, calcularValores, dataDoPreco, debitosFicamComArrematante, entraNoRadar, pracaAtual, precoDa2aPraca } from "./valores";
 
 const agora = new Date("2026-12-20T12:00:00");
 
@@ -42,8 +42,15 @@ describe("quais lotes entram no radar", () => {
   it("2ª praça entra", () => expect(entra(base)).toBe(true));
   it("praça única entra", () =>
     expect(entra({ ...base, data1aPraca: null, lanceMinimo1a: null })).toBe(true));
-  it("1ª praça com 2ª já marcada entra (é oportunidade de 2ª praça)", () =>
-    expect(entraNoRadar(base, calcularValores(base, CONFIG_PADRAO, new Date("2026-12-01")), CONFIG_PADRAO)).toBe(true));
+  const antes = new Date("2026-12-01");
+  const entraAntes = (l: LoteRaioX) => entraNoRadar(l, calcularValores(l, CONFIG_PADRAO, antes), CONFIG_PADRAO);
+  // 2ª praça 36.000 + 5% + 850 = 38.650 -> 44,8% abaixo da FIPE
+  it("1ª praça com 2ª barata já marcada entra (mede pelo preço da 2ª)", () => expect(entraAntes(base)).toBe(true));
+  // 2ª praça 50.000 + 5% + 850 = 53.350 -> 23,8% abaixo: não basta ter 2ª praça
+  it("1ª praça cuja 2ª praça tem pouco desconto fica de fora", () =>
+    expect(entraAntes({ ...base, lanceMinimo2a: 50000 })).toBe(false));
+  it("1ª praça com 2ª marcada mas sem preço entra (não dá para medir)", () =>
+    expect(entraAntes({ ...base, lanceMinimo1a: 69000, avaliacao: 69000, lanceMinimo2a: null })).toBe(true));
   // FIPE 70.000: lance 45.000 + 5% + 850 = 48.100 -> 31,3% abaixo da FIPE
   it("1ª praça sozinha com 30% ou mais abaixo da FIPE entra", () => expect(entra(so1a(45000))).toBe(true));
   // lance 50.000 + 5% + 850 = 53.350 -> 23,8% abaixo
@@ -57,6 +64,28 @@ describe("quais lotes entram no radar", () => {
   });
   it("encerrado não entra", () =>
     expect(entraNoRadar(base, calcularValores(base, CONFIG_PADRAO, new Date("2027-03-01")), CONFIG_PADRAO)).toBe(false));
+});
+
+describe("data do preço analisado", () => {
+  it("em 1ª praça com 2ª marcada, preço e data são os da 2ª", () => {
+    const v = calcularValores(base, CONFIG_PADRAO, new Date("2026-12-01"));
+    expect(v.praca).toBe("1a");
+    expect(v.lanceBase).toBe(36000);
+    expect(precoDa2aPraca(v)).toBe(true);
+    expect(dataDoPreco(base, v)).toEqual(base.data2aPraca);
+    expect(v.lanceMinimoVigente).toBe(60000);
+  });
+  it("em 2ª praça, a data é a da 2ª", () => {
+    const v = calcularValores(base, CONFIG_PADRAO, agora);
+    expect(precoDa2aPraca(v)).toBe(false);
+    expect(dataDoPreco(base, v)).toEqual(base.data2aPraca);
+  });
+  it("só 1ª praça, a data é a da 1ª", () => {
+    const l = { ...base, data2aPraca: null, lanceMinimo2a: null };
+    const v = calcularValores(l, CONFIG_PADRAO, new Date("2026-12-01"));
+    expect(precoDa2aPraca(v)).toBe(false);
+    expect(dataDoPreco(l, v)).toEqual(l.data1aPraca);
+  });
 });
 
 describe("fotos", () => {

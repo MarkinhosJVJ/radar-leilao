@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { LoteComRaioX } from "@/lib/dados";
-import type { Risco, Valores } from "@/lib/raiox";
+import { dataDoPreco, precoDa2aPraca, type Risco, type Valores } from "@/lib/raiox";
 import { brl, dataBR, pct } from "@/lib/formato";
 import { diaSP, horaSP, rotuloDia } from "@/lib/filtros-url";
 import { Veredito } from "./Veredito";
@@ -19,7 +19,8 @@ export function CardLote({ item }: { item: LoteComRaioX }) {
   const { lote, raiox } = item;
   const v = raiox.valores;
   const foto = lote.fotos[0]?.url;
-  const encerra = v.praca === "1a" ? lote.data1aPraca : lote.data2aPraca;
+  const de2a = precoDa2aPraca(v);
+  const dataPreco = dataDoPreco(lote, v);
   // Débitos têm linha própria no card.
   const motivos = motivosPrincipais(raiox.riscos.filter((r) => r.id !== "debitos-arrematante"));
   const principal = raiox.riscos.find((r) => r.nivel === "critico");
@@ -56,10 +57,20 @@ export function CardLote({ item }: { item: LoteComRaioX }) {
         </Link>
         <Veredito v={raiox.veredito} sub={principal?.curto ? `${principal.titulo}: ${principal.curto}` : principal?.titulo} />
         <div className="grid grid-cols-3 gap-2 text-center">
-          <Tile valor={brl(v.lanceBase)} rotulo={v.origemLance === "lance atual" ? "Lance atual" : "Lance mín."} />
+          <Tile
+            valor={brl(v.lanceBase)}
+            rotulo={v.origemLance === "lance atual" ? "Lance atual" : de2a ? "Mín. 2ª praça" : "Lance mín."}
+          />
           <Tile valor={pct(v.descontoFipePct)} rotulo="abaixo FIPE" destaque={(v.descontoFipePct ?? 0) >= 20} />
-          <TileData d={encerra} />
+          <TileData d={dataPreco} rotulo={de2a ? "2ª praça" : "leilão"} />
         </div>
+        {de2a && lote.data1aPraca && (
+          <p className="-mt-1 text-xs text-slate-600">
+            Antes, 1ª praça em {dataBR(lote.data1aPraca)} às {horaSP(lote.data1aPraca)} por{" "}
+            <span className="font-medium">{brl(v.lanceMinimoVigente)}</span>
+            {v.lanceMinimoVigente && lote.avaliacao && v.lanceMinimoVigente >= lote.avaliacao ? " (valor cheio da avaliação)" : ""}
+          </p>
+        )}
         <LinhaDebitos d={v.debitos} />
         {motivos.length ? (
           <ul className="space-y-1 text-xs" aria-label="Principais pontos">
@@ -114,15 +125,15 @@ function Tile({ valor, rotulo, destaque }: { valor: string; rotulo: string; dest
 }
 
 /** Dia do leilão: "Hoje 14h" e "Amanhã 10h" ganham destaque. */
-function TileData({ d }: { d: Date | null }) {
-  if (!d) return <Tile valor="—" rotulo="Leilão" />;
+function TileData({ d, rotulo }: { d: Date | null; rotulo: string }) {
+  if (!d) return <Tile valor="—" rotulo={rotulo} />;
   const hoje = diaSP(new Date());
   const r = rotuloDia(diaSP(d), hoje);
   const perto = r === "Hoje" || r === "Amanhã";
   return (
     <div className={`rounded-lg border px-1 py-2 ${perto ? "border-alerta/50 bg-alerta/10" : "border-slate-200"}`}>
       <div className={`text-sm font-bold ${perto ? "text-alerta" : ""}`}>{perto ? `${r} ${horaSP(d)}` : dataBR(d)}</div>
-      <div className="text-[10px] uppercase text-slate-500">{perto ? "leilão" : `leilão · ${horaSP(d)}`}</div>
+      <div className="text-[10px] uppercase text-slate-500">{perto ? rotulo : `${rotulo} · ${horaSP(d)}`}</div>
     </div>
   );
 }
