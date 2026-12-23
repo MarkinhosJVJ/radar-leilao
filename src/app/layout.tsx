@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { BotaoInstalar } from "./botao-instalar";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -9,6 +10,14 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   title: "Radar 2ª Praça · Leilão judicial de carros em SP",
   description: "Encontre e analise carros em leilão judicial de 2ª praça em São Paulo, com raio-X de edital, processo e custos.",
+  applicationName: "Radar 2ª Praça",
+  appleWebApp: { capable: true, title: "Radar 2ª", statusBarStyle: "black" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b1b3f",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -27,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/importar" className="rounded-md px-3 py-1.5 hover:bg-white/10">Adicionar lote</Link>
               <Link href="/config" className="rounded-md px-3 py-1.5 hover:bg-white/10">Configurações</Link>
             </nav>
+            <BotaoInstalar />
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
