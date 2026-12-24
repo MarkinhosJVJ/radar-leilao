@@ -9,16 +9,15 @@ import { migrate as migratePg } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 import * as schema from "./schema";
 import { semearLeiloeiros } from "./seed";
+import { urlDoPooler } from "./url";
 
 /**
  * Conexão Postgres para servidor e serverless (Vercel + Supabase pooler):
  * pool pequeno, SSL quando o host não é local.
  */
 function opcoesPostgres(url: string) {
-  const u = new URL(url);
+  const u = urlDoPooler(url);
   const local = ["localhost", "127.0.0.1", "::1"].includes(u.hostname);
-  // sslmode na URL sobrepõe o objeto ssl no node-postgres; tratamos aqui.
-  u.searchParams.delete("sslmode");
   return {
     connectionString: u.toString(),
     max: Number(process.env.DB_POOL_MAX ?? (process.env.VERCEL ? 3 : 10)),
@@ -37,6 +36,8 @@ function criar() {
   if (process.env.DATABASE_URL) {
     const pool = new Pool(opcoesPostgres(process.env.DATABASE_URL));
     const db = drizzlePg(pool, { schema });
+    // Sem este ouvinte, uma conexão ociosa derrubada pelo banco derruba o processo.
+    pool.on("error", (e) => console.error("[db]", e.message));
     const pronto = migratePg(db, { migrationsFolder: pasta }).then(() => semearLeiloeiros(db));
     return { db, pronto };
   }
@@ -57,7 +58,13 @@ export type DB = PgliteDatabase<typeof schema>;
 /** Retorna o banco já migrado. */
 export async function getDb(): Promise<DB> {
   const inst = (g.__radarDb ??= criar());
-  await inst.pronto;
+  try {
+    await inst.pronto;
+  } catch (e) {
+    // Falha ao abrir o banco não pode ficar guardada: a próxima visita tenta de novo.
+    if (g.__radarDb === inst) g.__radarDb = undefined;
+    throw e;
+  }
   return inst.db as unknown as DB;
 }
 
