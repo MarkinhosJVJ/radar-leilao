@@ -126,7 +126,8 @@ export function analisarDebitos(l: {
   if (l.ajustes?.debitosFicam != null) return { ...base, ficam: l.ajustes.debitosFicam, fonte: "voce" };
   const nadaConsta = /d[ée]bitos em aberto:\s*nada consta/i.test(textos);
   if (l.tipo === "extrajudicial") {
-    const d = decidirDebitos(frases(textos).filter((f) => !DEPOIS_DA_VENDA.test(f)).join("\n\n"));
+    // " - " separa assuntos nesses anúncios ("IPVA 2026 PAGO - Regularização do motor por conta do comprador").
+    const d = decidirDebitos(frases(textos.replace(/\s-\s/g, ". ")).filter((f) => !DEPOIS_DA_VENDA.test(f)).join("\n\n"));
     if (d) return { ...base, ficam: d.ficam, fonte: "edital", trecho: recortar(d.trecho), ...(base.valor == null && nadaConsta ? { valor: 0 } : {}) };
     const quitado = QUITADO.exec(textos)?.[0];
     if (quitado) return { ...base, ficam: false, fonte: "edital", trecho: quitado };

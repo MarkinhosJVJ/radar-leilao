@@ -106,7 +106,7 @@ describe("textos reais do Sodré", () => {
     raioX({ tipo: "extrajudicial", titulo: "Hilux", descricao, uf: "SP", fipeValor: 200000, lanceAtual: 1500, fotos: [{ url: "x" }] }, null, CONFIG_PADRAO, agora);
   it("IPVA pago e sem débitos: ficam com o vendedor, mesmo citando os débitos futuros", () => {
     for (const t of [
-      "IPVA 2026 PAGO - Qualquer débito gerado após a data da venda e retirada do bem pelo comprador, será de sua própria responsabilidade. - Licenciamento 2026/2027 e IPVA 2027 por conta do comprador.",
+      "São José dos Pinhais/PR - IPVA 2026 PAGO - Caso haja necessidade de regularização do\r\nmotor, câmbio e chassi quanto as suas numerações,\r\nresponsabilidade de encargos por conta do comprador. -\r\nDemais condições de venda consultar o Edital. -\r\nQualquer débito gerado após a data da venda e retirada do bem pelo comprador, será de sua própria responsabilidade. - Licenciamento 2026/2027 e IPVA 2027 por conta do comprador.",
       "FUNCIONANDO. S/DEBITOS 2026. Transferência, LICENCIAMENTO e IPVA 2027 serão de responsabilidade e encargos do arrematante/comprador.",
     ]) expect(de(t).valores.debitos).toMatchObject({ ficam: false, fonte: "edital" });
   });
