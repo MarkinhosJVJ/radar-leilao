@@ -1,0 +1,414 @@
+[
+ {
+  "id": 5119617,
+  "endDate": "2026-12-28 16:30:00",
+  "price": 24000,
+  "totalBids": 9,
+  "offerDetail": {
+   "initialBidValue": 20000
+  },
+  "store": {
+   "id": 1161,
+   "name": "SOLD"
+  },
+  "auction": {
+   "id": 799317,
+   "desc": "Colombo Agroindústria",
+   "subMarketplaces": [
+    {
+     "subMarketplaceId": 1,
+     "subMarketplaceDesc": "Corporativo"
+    }
+   ]
+  },
+  "seller": {
+   "name": "Colombo Agroindustria SA"
+  },
+  "product": {
+   "shortDesc": "FIAT STRADA ENDURANCE CS, 2021/2022, Placa FINAL 2 (SP),  (Ref.: 900403)",
+   "detailedDescription": "Referência Local: 900403<br>Marca: FIAT<br>Modelo: STRADA ENDURANCE CS<br>Ano Fab/Modelo: 2021/2022<br>Placa FINAL 2 (SP)<br>Cor: BRANCA<br>Combustível: ALCOOL/GASOLINA<br>Chassi: <br><br>Condições Gerais<br><br>Motor: Não testado / Sem carga de bateria<br>Tapeçaria: Ruim / Sujo, com itens rasgados, furados ou quebrados<br>Pneus: Dianteiro esquerdo: ruim\nDianteiro direito: ruim\nTraseiro esquerdo: ruim\nTraseiro direito: ruim\nEstepe: ruim<br><br>Observações: <br><br>Veículo não funciona / KM não coletado<br>Veículo sujo podendo esconder avarias<br>Pneus ruins<br>Itens de segurança presentes//exceto estepe<br>Falta chave reserva e manual<br>Pintura / Lataria:<br>Capô: pequenos riscos & amassados<br>Para-lama dianteiro esquerdo: pequenos riscos & amassados<br>Para-lama dianteiro direito: pequenos riscos & amassados<br>Porta dianteira esquerda: pequenos riscos & amassados<br>Caixa de ar esquerda: avariado<br>Lateral traseira esquerda: pequenos riscos & amassados<br>Lateral traseira direita: pequenos riscos & amassados<br>Caixa de ar direita: pequenos riscos & amassados<br>Porta dianteira direita: pequenos riscos & amassados<br>Vidros: Bom / OK<br>Itens faltantes: Triângulo, Macaco, Chave de roda, Chave reserva, Manuais<br><br>Acessórios:<br>- Rodas de liga leve: Não<br>- Faróis de milha / neblina: Não<br>- Limpador vidro traseiro: Não<br>- Desembaçador vidro traseiro: Não<br>- Trava elétrica: Sim<br>- Vidros elétricos: Sim<br>- Espelho elétrico: Não<br>- Teto solar: Não<br>- Banco de couro: Não<br>- Rádio / multimídia: Não<br>- Piloto automático: Não<br>- Câmbio automático: Sim<br>- Ar condicionado: Sim<br>- Direção hidráulica / elétrica: Sim<br>- Air-bag: Sim<br>- ABS: Sim<br><br><br><br>Será de responsabilidade do comprador o pagamento dos débitos de eventuais multas de trânsito, licenciamento, DPVAT <br> (seguro obrigatório) e IPVA relativos ao(s) veículo(s) vendido(s) ainda que anteriores à data do evento.<br><br>Débitos em aberto:   NADA CONSTA <b>Sujeito a alterações de acordo com os cadastros dos órgãos públicos até a data da transferência do veículo<br>",
+   "location": {
+    "displayOnMap": false,
+    "city": "Ariranha - SP",
+    "state": "São Paulo",
+    "country": "Brasil",
+    "locationGeo": {
+     "lat": -21.187627,
+     "lon": -48.790884
+    }
+   },
+   "galleryJson": [
+    {
+     "originalFileName": "ENC_CORkiWYgMLe6r3YGbWxYxYetm1z9SE83gVDLR4t__nQ.jpg",
+     "highlight": false,
+     "fileName": "694332ec-e9b1-45a4-982e-a660564bcfa6.jpg",
+     "link": "https://ms.sbwebservices.net/photos/694332ec-e9b1-45a4-982e-a660564bcfa6.jpg",
+     "type": "photo",
+     "contentType": "image/jpeg",
+     "thumbnailUrl": "https://ms.sbwebservices.net/photos/694332ec-e9b1-45a4-982e-a660564bcfa6.jpg"
+    },
+    {
+     "originalFileName": "ENC_WThjVSYRkxXvy9YPAsuBMM2Hk3ekoEP74NzQRuX9DBU.jpg",
+     "highlight": false,
+     "fileName": "d9e2a7d8-ecef-402f-b1b1-31cf44bab990.jpg",
+     "link": "https://ms.sbwebservices.net/photos/d9e2a7d8-ecef-402f-b1b1-31cf44bab990.jpg",
+     "type": "photo",
+     "contentType": "image/jpeg",
+     "thumbnailUrl": "https://ms.sbwebservices.net/photos/d9e2a7d8-ecef-402f-b1b1-31cf44bab990.jpg"
+    }
+   ],
+   "subCategory": {
+    "description": "Picapes",
+    "category": {
+     "description": "Carros"
+    }
+   },
+   "template": {
+    "groups": [
+     {
+      "title": "Identificação",
+      "properties": [
+       {
+        "titlesByLocale": null,
+        "valuesByLocale": null,
+        "id": "anofabricacao",
+        "title": "Ano Fabricação",
+        "type": "integer",
+        "value": "2021"
+       },
+       {
+        "titlesByLocale": null,
+        "valuesByLocale": null,
+        "id": "anomodelo",
+        "title": "Ano Modelo",
+        "type": "integer",
+        "value": "2022"
+       }
+      ],
+      "id": "identificacao"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 5151700,
+  "endDate": "2027-01-13 16:00:00",
+  "price": 20000,
+  "totalBids": 0,
+  "offerDetail": {
+   "initialBidValue": 20000
+  },
+  "store": {
+   "id": 1161,
+   "name": "SOLD"
+  },
+  "auction": {
+   "id": 800435,
+   "desc": "MONTCALM",
+   "subMarketplaces": [
+    {
+     "subMarketplaceId": 1,
+     "subMarketplaceDesc": "Corporativo"
+    }
+   ]
+  },
+  "seller": {
+   "name": "MONTCALM MONTAGENS INDUSTRIAIS S/A"
+  },
+  "product": {
+   "shortDesc": "VOLKSWAGEN GOL 16L MB5 1.6, 2020/2021, Placa FINAL 4 (SP),  (Ref.: DAA)",
+   "detailedDescription": "Referência Local: DAA<br>Marca: VOLKSWAGEN<br>Modelo: GOL 16L MB5 1.6<br>Ano Fab/Modelo: 2020/2021<br>Placa FINAL 4 (SP)<br>Quilometragem acima de: 207662<br>Cor: BRANCA<br>Combustível: Flex (Álcool/Gasolina)<br>Chassi: <br><br>Acessórios<br><br>Nº de Portas: 4<br>Câmbio: Manual<br>Direção: Hidráulica<br>Ar condicionado: Sim <br>Vidros: Dianteiros Elétricos/Traseiros Manuais<br>Rodas: Ferro<br>Bancos: Tecido<br>Aparelho de Som: Sim<br><br>Condições Gerais<br><br>Motor: Funcionando<br>Pintura: Regular<br>Lataria: Regular<br>Tapeçaria: Regular<br>Pneus: Ruins<br><br>Observações: <br><br>Chave Principal: Sim<br>Chave reserva: Não<br>Manual: Não<br>Estepe: Sim<br><br>Parachoque dianteiro: Avariado, Riscado, Ralado, Piques de Pedra e Quebrado<br>Veiculo c/ sinais de adesivamentos<br>Parachoque traseiro: Riscado e ralado<br>Lateral dianteira esquerda: c/ mossas<br>Bancos: Sujos e manchados<br>Volante: Desgastado<br><br>Veiculo Operacional<br>Apresenta avarias e defeitos<br>Apresenta falta de ferramentas obrigatórias<br>Apresenta falta de peças, partes e componentes<br>Apresenta riscos, mossas e amassados<br>Apresenta pontos de ferrugem e corrosão<br><br><br><br>Será de responsabilidade da empresa vendedora o pagamento dos débitos de eventuais multas de trânsito e IPVA relativos<br>ao(s) veículo(s) vendido(s) e anteriores à data do evento (exceto parcelas vincendas do IPVA, quando houver, as quais serão<br> suportadas pelo(s) comprador(es)). <br>",
+   "location": {
+    "displayOnMap": false,
+    "city": "Mairinque - SP",
+    "state": "São Paulo",
+    "country": "Brasil",
+    "locationGeo": {
+     "lat": -23.545102,
+     "lon": -47.190239
+    }
+   },
+   "galleryJson": [
+    {
+     "originalFileName": "ENC_Rzg8vzxXwFmz7wDmqM3SRw.jpg",
+     "highlight": false,
+     "fileName": "5f77f35e-29a2-4b42-a67a-7f0480a570ae.jpg",
+     "link": "https://ms.sbwebservices.net/photos/5f77f35e-29a2-4b42-a67a-7f0480a570ae.jpg",
+     "type": "photo",
+     "contentType": "image/jpeg",
+     "thumbnailUrl": "https://ms.sbwebservices.net/photos/5f77f35e-29a2-4b42-a67a-7f0480a570ae.jpg"
+    },
+    {
+     "originalFileName": "ENC_R-4-iSH4DOevbjH2-ZBzkg.jpg",
+     "highlight": false,
+     "fileName": "b5df6aa9-0a3e-4ec3-932f-a8ab0ae528f2.jpg",
+     "link": "https://ms.sbwebservices.net/photos/b5df6aa9-0a3e-4ec3-932f-a8ab0ae528f2.jpg",
+     "type": "photo",
+     "contentType": "image/jpeg",
+     "thumbnailUrl": "https://ms.sbwebservices.net/photos/b5df6aa9-0a3e-4ec3-932f-a8ab0ae528f2.jpg"
+    }
+   ],
+   "subCategory": {
+    "description": "Hatches",
+    "category": {
+     "description": "Carros"
+    }
+   },
+   "template": {
+    "groups": [
+     {
+      "title": "Identificação",
+      "properties": [
+       {
+        "titlesByLocale": null,
+        "valuesByLocale": null,
+        "id": "placa",
+        "title": "Placa",
+        "type": "string",
+        "value": "4"
+       },
+       {
+        "titlesByLocale": null,
+        "valuesByLocale": null,
+        "id": "anofabricacao",
+        "title": "Ano Fabricação",
+        "type": "integer",
+        "value": "2020"
+       },
+       {
+        "titlesByLocale": null,
+        "valuesByLocale": null,
+        "id": "anomodelo",
+        "title": "Ano Modelo",
+        "type": "integer",
+        "value": "2021"
+       }
+      ],
+      "id": "identificacao"
+     },
+     {
+      "title": "Informações",
+      "properties": [
+       {
+        "titlesByLocale": null,
+        "valuesByLocale": null,
+        "id": "valortabelafipe",
+        "title": "Valor Tabela FIPE",
+        "type": "string",
+        "value": "51845"
+       }
+      ],
+      "id": "informacoes"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 5140867,
+  "endDate": "2026-12-30 18:00:00",
+  "price": 1600,
+  "totalBids": 0,
+  "offerDetail": {
+   "initialBidValue": 1600
+  },
+  "store": {
+   "id": 1161,
+   "name": "SOLD"
+  },
+  "auction": {
+   "id": 804935,
+   "desc": "Viracopos",
+   "subMarketplaces": [
+    {
+     "subMarketplaceId": 1,
+     "subMarketplaceDesc": "Corporativo"
+    }
+   ]
+  },
+  "seller": {
+   "name": "AEROPORTOS BRASIL VIRACOPOS SA"
+  },
+  "product": {
+   "shortDesc": "SUCATA DE FIAT FIORINO IE (BAIXADO), 1999/2000, Placa FINAL 1 (SP),  (Ref.: BBY)",
+   "detailedDescription": "Referência Local: BBY<br>Marca: SUCATA DE FIAT<br>Modelo: FIORINO IE (BAIXADO)<br>Ano Fab/Modelo: 1999/2000<br>Placa FINAL 1 (SP)<br>Quilometragem acima de: 59846<br>Obs da quilometragem: Avariado<br>Cor: BRANCA<br>Combustível: GASOLINA<br>Chassi: <br><br>Acessórios<br><br>Nº de Portas: 2<br>Câmbio: Manual<br>Direção: Mecânica<br>Ar condicionado: Não<br>Vidros: Manuais<br>Rodas: Ferro<br>Bancos: Tecido<br>Aparelho de Som: Não<br><br>Condições Gerais<br><br>Motor: Avariado/Podendo faltar peças e partes<br>Pintura: Ruim<br>Lataria: Ruim<br>Tapeçaria: Ruim<br>Pneus: Ruins<br><br>Observações: <br><br>Chave principal: Sim<br>Chave reserva: Não<br>Manual: Não<br>Estepe: Sim<br>Numeração do chassi cortada, acompanha laudo de baixa do Detran<br><br>Apresenta avarias<br>Apresenta riscos, mossas, e amassados<br>Apresenta pontos de ferrugem e corrosão<br>Apresenta falta de ferramentas obrigatórias<br>Retirada por conta do comprador <br><br><br><br>",
+   "location": {
+    "displayOnMap": false,
+    "city": "Campinas - SP",
+    "state": "São Paulo",
+    "country": "Brasil",
+    "locationGeo": {
+     "lat": -22.905082,
+     "lon": -47.061333
+    }
+   },
+   "galleryJson": [
+    {
+     "originalFileName": "ENC_Rzg8vzxXwFmz7wDmqM3SRw.jpg",
+     "highlight": false,
+     "fileName": "ee00506a-c7f5-4701-bb41-4d40f36303d7.jpg",
+     "link": "https://ms.sbwebservices.net/photos/ee00506a-c7f5-4701-bb41-4d40f36303d7.jpg",
+     "type": "photo",
+     "contentType": "image/jpeg",
+     "thumbnailUrl": "https://ms.sbwebservices.net/photos/ee00506a-c7f5-4701-bb41-4d40f36303d7.jpg"
+    },
+    {
+     "originalFileName": "ENC_Rzg8vzxXwFmz7wDmqM3SRw.jpg",
+     "highlight": false,
+     "fileName": "80da9947-b616-40c4-b137-7d2ae1e4c706.jpg",
+     "link": "https://ms.sbwebservices.net/photos/80da9947-b616-40c4-b137-7d2ae1e4c706.jpg",
+     "type": "photo",
+     "contentType": "image/jpeg",
+     "thumbnailUrl": "https://ms.sbwebservices.net/photos/80da9947-b616-40c4-b137-7d2ae1e4c706.jpg"
+    }
+   ],
+   "subCategory": {
+    "description": "Sucata de Carros",
+    "category": {
+     "description": "Carros"
+    }
+   },
+   "template": {
+    "groups": [
+     {
+      "title": "Identificação",
+      "properties": [
+       {
+        "titlesByLocale": null,
+        "valuesByLocale": null,
+        "id": "anofabricacao",
+        "title": "Ano Fabricação",
+        "type": "integer",
+        "value": "1999"
+       },
+       {
+        "titlesByLocale": null,
+        "valuesByLocale": null,
+        "id": "anomodelo",
+        "title": "Ano Modelo",
+        "type": "integer",
+        "value": "2000"
+       }
+      ],
+      "id": "identificacao"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": 5078317,
+  "endDate": "2027-01-27 09:00:00",
+  "price": 5900,
+  "totalBids": 0,
+  "offerDetail": {
+   "initialBidValue": 5900
+  },
+  "store": {
+   "id": 1161,
+   "name": "SOLD"
+  },
+  "auction": {
+   "id": 803423,
+   "desc": "Leilão de Veículos l Prefeitura São Sebastião",
+   "subMarketplaces": [
+    {
+     "subMarketplaceId": 1,
+     "subMarketplaceDesc": "Corporativo"
+    }
+   ]
+  },
+  "seller": {
+   "name": "PÁTIO E GUINCHO UNIVERSAL LTDA."
+  },
+  "product": {
+   "shortDesc": "CHERY CHERY QQ3 1.1, 2011/2012, Placa FINAL 4 (SP),",
+   "detailedDescription": "<br>Marca: CHERY<br>Modelo: CHERY QQ3 1.1<br>Ano Fab/Modelo: 2011/2012<br>Placa FINAL 4 (SP)<br>Quilometragem acima de: 9.999.999.999<br>Cor: Preta<br>Combustível: Gasolina<br>Chassi: <br><br>Acessórios<br><br>Vidros: Avariado<br><br>Condições Gerais<br><br>Motor: SQR472FEABK50335<br>Pneus: Ruins<br><br>Observações: <br><br>COM APONTAMENTO VEÍCULO COM DANOS ESTRUTURAIS <br> PINTURA COM APONTAMENTOS <br> MOTOR NÃO LIGA <br> FUNCIONAMENTO DO MOTOR E PARTE ELÉTRICA NÃO FORAM TESTADOS <br> KM NÃO COLETADA DEVIDO AUSÊNCIA DE CARGA NA BATERIA <br> PNEUS RUINS <br> FARÓIS, LANTERNAS, VIDROS E RETROVISORES COM AVARIAS <br> VEÍCULO COM DIVERSAS PARTES COM CORROSÃO POR FERRUGEM <br> INTERIOR SUJO COM ITENS RASGADOS, QUEBRADOS E FALTANTES <br> EQUIPAMENTOS DE SEGURANÇA E DEVOLUÇÃO OBRIGATÓRIOS AUSENTES NO MOMENTO DA VISTORIA <br> CONSTA DÉBITOS NA CONSULTA <br> <br> LAUDO ECV: APROVADO COM APONTAMENTOS.<br>CLASSIFICAÇÃO: CONSERVADO.<br><br>Será de responsabilidade da empresa vendedora o pagamento dos débitos de eventuais multas de trânsito e IPVA relativos<br>ao(s) veículo(s) vendido(s) e anteriores à data do evento. <br>",
+   "location": {
+    "displayOnMap": false,
+    "city": "São Sebastião - SP",
+    "state": "São Paulo",
+    "country": "Brasil",
+    "locationGeo": {
+     "lat": -23.801074,
+     "lon": -45.402604
+    }
+   },
+   "galleryJson": [
+    {
+     "originalFileName": "ENC_IHkLHemQ26MUCLpnlAUABwYjVPCd9Tuc9NABPc-YohM.jpg",
+     "highlight": false,
+     "fileName": "d4a9a5be-f06c-4972-ada3-d5459036433f.jpg",
+     "link": "https://ms.sbwebservices.net/photos/d4a9a5be-f06c-4972-ada3-d5459036433f.jpg",
+     "type": "photo",
+     "contentType": "image/jpeg",
+     "thumbnailUrl": "https://ms.sbwebservices.net/photos/d4a9a5be-f06c-4972-ada3-d5459036433f.jpg"
+    },
+    {
+     "originalFileName": "ENC_OArsK87jTvPLQcZc1aLPxY7Eok5OOhVuw_yEzcLHvBY.jpg",
+     "highlight": false,
+     "fileName": "36bb5262-b628-4050-ae78-ef268e625ac1.jpg",
+     "link": "https://ms.sbwebservices.net/photos/36bb5262-b628-4050-ae78-ef268e625ac1.jpg",
+     "type": "photo",
+     "contentType": "image/jpeg",
+     "thumbnailUrl": "https://ms.sbwebservices.net/photos/36bb5262-b628-4050-ae78-ef268e625ac1.jpg"
+    }
+   ],
+   "subCategory": {
+    "description": "Hatches",
+    "category": {
+     "description": "Carros"
+    }
+   },
+   "template": {
+    "groups": [
+     {
+      "title": "Identificação",
+      "properties": [
+       {
+        "titlesByLocale": null,
+        "valuesByLocale": null,
+        "id": "placa",
+        "title": "Placa",
+        "type": "string",
+        "value": "4"
+       },
+       {
+        "titlesByLocale": null,
+        "valuesByLocale": null,
+        "id": "anofabricacao",
+        "title": "Ano Fabricação",
+        "type": "integer",
+        "value": "2011"
+       },
+       {
+        "titlesByLocale": null,
+        "valuesByLocale": null,
+        "id": "anomodelo",
+        "title": "Ano Modelo",
+        "type": "integer",
+        "value": "2012"
+       }
+      ],
+      "id": "identificacao"
+     },
+     {
+      "title": "Informações",
+      "properties": [
+       {
+        "titlesByLocale": null,
+        "valuesByLocale": null,
+        "id": "valortabelafipe",
+        "title": "Valor Tabela FIPE",
+        "type": "string",
+        "value": "16611"
+       }
+      ],
+      "id": "informacoes"
+     }
+    ]
+   }
+  }
+ }
+]

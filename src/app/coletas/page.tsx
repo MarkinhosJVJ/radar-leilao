@@ -47,7 +47,7 @@ export default async function Coletas({ searchParams }: PageProps<"/coletas">) {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Busca automática</h1>
           <p className="text-sm text-slate-600">
-            O sistema visita os leiloeiros a cada {intervalo}h, grava os carros judiciais de SP, consulta o processo no e-SAJ
+            O sistema visita os leiloeiros a cada {intervalo}h, grava os carros judiciais, de banco e de frota, consulta o processo no e-SAJ
             e procura a FIPE. Você só consulta o radar.
           </p>
         </div>

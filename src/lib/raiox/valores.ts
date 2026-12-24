@@ -83,6 +83,9 @@ export function calcularValores(lote: LoteRaioX, cfg: Config, agora = new Date()
     origemLance = "lance mínimo vigente";
   }
 
+  const extra = lote.tipo === "extrajudicial";
+  if (extra && origemLance.startsWith("lance mínimo")) origemLance = "lance inicial";
+
   const comissaoPct = lote.comissaoPct ?? cfg.comissaoPct;
   const comissao = lanceBase != null ? r2((lanceBase * comissaoPct) / 100) : null;
 
@@ -96,8 +99,13 @@ export function calcularValores(lote: LoteRaioX, cfg: Config, agora = new Date()
     valor: ajustes.remocao ?? cfg.custoRemocao,
     estimado: ajustes.remocao == null,
   });
+  if (extra) {
+    custos.push({ nome: "Taxas do leiloeiro (pátio, documentação)", valor: lote.taxas ?? cfg.extraTaxas, estimado: lote.taxas == null });
+    if (lote.uf && lote.uf.toUpperCase() !== "SP") custos.push({ nome: lote.uf === "?" ? "Frete (local não informado)" : `Frete de ${lote.uf.toUpperCase()} para SP`, valor: cfg.extraFrete, estimado: true });
+    custos.push({ nome: "Reserva para reparos", valor: cfg.extraReparos, estimado: true });
+  }
   custos.push({ nome: "Transferência + vistoria (Detran-SP)", valor: cfg.custoTransferencia, estimado: true });
-  if (debitosFicam && debitos.valor != null) {
+  if (debitosFicam && debitos.valor) {
     custos.push({
       nome: ajustes.debitos != null ? "Débitos que ficam com você (IPVA, multas)" : "Débitos que ficam com você (valor citado no edital)",
       valor: debitos.valor,
@@ -111,12 +119,23 @@ export function calcularValores(lote: LoteRaioX, cfg: Config, agora = new Date()
   const descontoFipePct =
     fipe && custoTotal != null ? r2(((fipe - custoTotal) / fipe) * 100) : null;
   const economia = fipe && custoTotal != null ? r2(fipe - custoTotal) : null;
+  // Lance máximo = o que sobra do limite depois dos custos fixos e da comissão.
+  const fixos = custos.reduce((s, c) => s + c.valor, 0) - (comissao ?? 0);
+  const lanceAte = (pct: number) => Math.max(0, Math.floor(((fipe ?? 0) * pct) / 100 - fixos) / (1 + comissaoPct / 100));
+  const limites =
+    extra && fipe
+      ? {
+          revenda: Math.floor(lanceAte(cfg.extraLimiteRevendaPct)),
+          uso: Math.floor(lanceAte(cfg.extraLimiteUsoPct)),
+          pctFipe: custoTotal != null ? r2((custoTotal / fipe) * 100) : null,
+        }
+      : null;
   const pctAvaliacao =
     lote.avaliacao && lanceBase != null ? r2((lanceBase / lote.avaliacao) * 100) : null;
 
   const aceita = lote.aceitaParcelamento ?? aceitaParcelamento(textoTodo);
   const parcelamento =
-    lanceBase != null
+    lanceBase != null && !extra
       ? (() => {
           const entrada = r2((lanceBase * cfg.entradaPct) / 100);
           const parcela = r2((lanceBase - entrada) / cfg.parcelas);
@@ -134,12 +153,15 @@ export function calcularValores(lote: LoteRaioX, cfg: Config, agora = new Date()
     custoTotal != null && (fipe || ajustes.vendaEstimada)
       ? (() => {
           const vendaEstimada = ajustes.vendaEstimada ?? r2(((fipe as number) * cfg.vendaPctFipe) / 100);
-          const lucro = r2(vendaEstimada - custoTotal - cfg.custoPreparacao);
-          return { vendaEstimada, lucro, margemPct: r2((lucro / (custoTotal + cfg.custoPreparacao)) * 100) };
+          // No extrajudicial os reparos já estão no custo total.
+          const preparacao = extra ? 0 : cfg.custoPreparacao;
+          const lucro = r2(vendaEstimada - custoTotal - preparacao);
+          return { vendaEstimada, lucro, margemPct: r2((lucro / (custoTotal + preparacao)) * 100) };
         })()
       : null;
 
   return {
+    limites,
     praca,
     lanceBase,
     origemLance,

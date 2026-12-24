@@ -1,4 +1,5 @@
 import type { Extraido } from "@/lib/importar/extrair";
+import type { Origem } from "./comitente";
 
 /** O que a listagem de um leiloeiro já mostra de cada lote (antes de abrir a página). */
 export type Resumo = {
@@ -6,6 +7,10 @@ export type Resumo = {
   url: string;
   titulo: string;
   judicial: boolean;
+  /** Carro de banco ou de frota (aba própria), fora de processo judicial. */
+  extrajudicial?: boolean;
+  /** Aceita carro guardado em outro estado (padrão: só SP). */
+  foraDeSP?: boolean;
   cidade?: string;
   uf?: string;
   foto?: string;
@@ -24,6 +29,8 @@ export type LoteColetado = {
   editalUrl?: string;
   localGuarda?: string;
   campos: Extraido;
+  /** Preenchido só em leilão extrajudicial: quem vende e as taxas fixas que o site informa (R$). */
+  extrajudicial?: { origem: Origem; comitente: string; taxas?: number };
   /** Para agregadores (Publicjud): o leiloeiro de verdade do lote. */
   leiloeiro?: { slug: string; nome: string; site: string };
 };

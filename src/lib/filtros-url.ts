@@ -4,6 +4,8 @@
 export type Filtros = {
   q?: string;
   veredito?: string[];
+  /** Só na aba Banco e frota: "banco" e/ou "frota". */
+  origem?: string[];
   leiloeiro?: string[];
   cidade?: string[];
   /** Dias do próximo leilão (AAAA-MM-DD, horário de São Paulo). */
@@ -17,7 +19,7 @@ export type Filtros = {
   ordem?: string;
 };
 
-export const CAMPOS_LISTA = ["veredito", "leiloeiro", "cidade", "dia"] as const;
+export const CAMPOS_LISTA = ["veredito", "origem", "leiloeiro", "cidade", "dia"] as const;
 export type CampoLista = (typeof CAMPOS_LISTA)[number];
 
 /** Nome que aparece para quem não tem leiloeiro ou cidade. */
@@ -43,8 +45,11 @@ export function lerFiltros(sp: Params): Filtros {
   return f;
 }
 
-/** Monta a URL do painel para estes filtros (o que é padrão fica de fora). */
-export function urlFiltros(f: Filtros): string {
+/** Aba dos leilões que não são judiciais. */
+export const ABA_EXTRA = "/banco-e-frota";
+
+/** Monta a URL do painel (ou de outra aba, em `base`) para estes filtros; o que é padrão fica de fora. */
+export function urlFiltros(f: Filtros, base = "/"): string {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(f)) {
     if (v == null || v === "") continue;
@@ -52,7 +57,7 @@ export function urlFiltros(f: Filtros): string {
     else if (!(k === "praca" && v === "radar") && !(k === "ordem" && v === "nota")) p.set(k, v);
   }
   const s = p.toString();
-  return s ? `/?${s}` : "/";
+  return s ? `${base}?${s}` : base;
 }
 
 /** Liga ou desliga uma opção de um filtro de lista. */

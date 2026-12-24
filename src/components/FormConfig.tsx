@@ -14,6 +14,11 @@ const CAMPOS: { k: keyof Config; rotulo: string; ajuda: string; grupo: string }[
   { k: "custoRemocao", rotulo: "Remoção / guincho (R$)", ajuda: "Estimativa para tirar o carro do pátio.", grupo: "Custos" },
   { k: "custoTransferencia", rotulo: "Transferência + vistoria (R$)", ajuda: "Taxas do Detran-SP e vistoria.", grupo: "Custos" },
   { k: "custoPreparacao", rotulo: "Preparação para revenda (R$)", ajuda: "Limpeza, pneus, pequenos reparos.", grupo: "Custos" },
+  { k: "extraLimiteRevendaPct", rotulo: "Para revender: custo total até (% da FIPE)", ajuda: "Define o lance máximo para revenda.", grupo: "Banco e frota" },
+  { k: "extraLimiteUsoPct", rotulo: "Para uso próprio: custo total até (% da FIPE)", ajuda: "Acima disso o carro fica vermelho.", grupo: "Banco e frota" },
+  { k: "extraTaxas", rotulo: "Taxas do leiloeiro (R$)", ajuda: "Pátio e documentação. Só vale quando o site não informa o valor.", grupo: "Banco e frota" },
+  { k: "extraReparos", rotulo: "Reserva para reparos (R$)", ajuda: "Somada ao custo de todo carro de banco e frota.", grupo: "Banco e frota" },
+  { k: "extraFrete", rotulo: "Frete de outro estado (R$)", ajuda: "Somado quando o carro está fora de SP.", grupo: "Banco e frota" },
   { k: "entradaPct", rotulo: "Entrada do parcelamento (%)", ajuda: "Mínimo legal: 25% (art. 895).", grupo: "Parcelamento" },
   { k: "parcelas", rotulo: "Número de parcelas", ajuda: "Máximo legal: 30.", grupo: "Parcelamento" },
 ];

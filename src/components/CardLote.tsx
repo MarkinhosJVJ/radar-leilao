@@ -18,6 +18,8 @@ const COR_NIVEL = { critico: "text-ruim", alto: "text-alerta", medio: "text-yell
 export function CardLote({ item }: { item: LoteComRaioX }) {
   const { lote, raiox } = item;
   const v = raiox.valores;
+  const extra = lote.tipo === "extrajudicial";
+  const semMotor = raiox.riscos.some((r) => ["mecanica", "motor-nao-testado", "depenado", "alagado"].includes(r.id));
   const foto = lote.fotos[0]?.url;
   const de2a = precoDa2aPraca(v);
   const dataPreco = dataDoPreco(lote, v);
@@ -39,9 +41,11 @@ export function CardLote({ item }: { item: LoteComRaioX }) {
             </div>
           </div>
         )}
-        <span className="absolute left-2 top-2 rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-marca">JUDICIAL</span>
+        <span className="absolute left-2 top-2 rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-marca">
+          {extra ? (lote.origem === "banco" ? "BANCO" : "FROTA") : "JUDICIAL"}
+        </span>
         <span className="absolute right-2 top-2 rounded bg-marca/90 px-1.5 py-0.5 text-[10px] font-bold text-white">
-          {PRACA[v.praca]}
+          {extra ? (v.praca === "encerrado" ? "Encerrado" : "Leilão aberto") : PRACA[v.praca]}
         </span>
         {item.novo && (
           <span className="absolute bottom-2 left-2 rounded bg-bom px-1.5 py-0.5 text-[10px] font-bold text-white">NOVO</span>
@@ -54,12 +58,13 @@ export function CardLote({ item }: { item: LoteComRaioX }) {
           <p className="mt-0.5 text-xs font-medium uppercase text-slate-500">
             📍 {lote.cidade ?? "Cidade ?"}/{lote.uf ?? "SP"} · {item.leiloeiro ?? "—"}
           </p>
+          {extra && lote.comitente && <p className="mt-0.5 truncate text-xs text-slate-600">Vendido por {lote.comitente}</p>}
         </Link>
         <Veredito v={raiox.veredito} sub={principal?.curto ? `${principal.titulo}: ${principal.curto}` : principal?.titulo} />
         <div className="grid grid-cols-3 gap-2 text-center">
           <Tile
             valor={brl(v.lanceBase)}
-            rotulo={v.origemLance === "lance atual" ? "Lance atual" : de2a ? "Mín. 2ª praça" : "Lance mín."}
+            rotulo={v.origemLance === "lance atual" ? "Lance atual" : de2a ? "Mín. 2ª praça" : extra ? "Lance inicial" : "Lance mín."}
           />
           <Tile valor={pct(v.descontoFipePct)} rotulo="abaixo FIPE" destaque={(v.descontoFipePct ?? 0) >= 20} />
           <TileData d={dataPreco} rotulo={de2a ? "2ª praça" : "leilão"} />
@@ -71,7 +76,16 @@ export function CardLote({ item }: { item: LoteComRaioX }) {
             {v.lanceMinimoVigente && lote.avaliacao && v.lanceMinimoVigente >= lote.avaliacao ? " (valor cheio da avaliação)" : ""}
           </p>
         )}
-        <LinhaDebitos d={v.debitos} />
+        {v.limites && (
+          <div className="rounded-md bg-slate-100 px-2 py-1.5 text-xs text-slate-700">
+            <p className="font-semibold">Seu lance máximo{semMotor && " (tire daqui o conserto do motor)"}</p>
+            <p>
+              Revender: <strong>{v.limites.revenda ? `até ${brl(v.limites.revenda)}` : "não compensa"}</strong> · Uso próprio:{" "}
+              <strong>{v.limites.uso ? `até ${brl(v.limites.uso)}` : "não compensa"}</strong>
+            </p>
+          </div>
+        )}
+        <LinhaDebitos d={v.debitos} extra={extra} />
         {motivos.length ? (
           <ul className="space-y-1 text-xs" aria-label="Principais pontos">
             {motivos.map((r) => (
@@ -103,13 +117,13 @@ export function CardLote({ item }: { item: LoteComRaioX }) {
 }
 
 /** Quem paga os débitos e quanto, numa linha. */
-function LinhaDebitos({ d }: { d: Valores["debitos"] }) {
-  const quanto = d.valor != null ? brl(d.valor) : null;
-  const origem = d.fonte === "edital" ? "edital" : d.fonte === "lei" ? "regra legal" : "você marcou";
+function LinhaDebitos({ d, extra }: { d: Valores["debitos"]; extra: boolean }) {
+  const quanto = d.valor ? brl(d.valor) : null;
+  const origem = d.fonte === "edital" ? (extra ? "texto do lote" : "edital") : d.fonte === "lei" ? "regra legal" : d.fonte === "sem-info" ? "o lote não diz" : "você marcou";
   return (
-    <p className={`rounded-md px-2 py-1 text-xs ${d.ficam ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`}>
+    <p className={`rounded-md px-2 py-1 text-xs ${d.ficam && d.valor !== 0 ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800"}`}>
       <span className="font-semibold">Débitos{quanto ? ` ${quanto}` : ""}:</span>{" "}
-      {d.ficam ? (quanto ? "você paga, além do lance" : "você paga (valor não informado)") : "saem do preço, não do seu bolso"}
+      {d.ficam ? (d.valor === 0 ? "nada consta hoje; se surgir, é seu" : quanto ? "você paga, além do lance" : "você paga (valor não informado)") : extra ? "ficam com o vendedor" : "saem do preço, não do seu bolso"}
       <span className="opacity-70"> · {origem}</span>
     </p>
   );

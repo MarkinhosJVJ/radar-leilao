@@ -37,10 +37,11 @@ export function aplicarFiltros(todos: LoteComRaioX[], f: Filtros, cfg: Config, i
   if (f.q) {
     const q = norm(f.q);
     itens = itens.filter((i) =>
-      norm([i.lote.titulo, i.lote.marca, i.lote.modelo, i.lote.cidade, i.lote.processo, i.lote.placa, i.leiloeiro].filter(Boolean).join(" ")).includes(q),
+      norm([i.lote.titulo, i.lote.marca, i.lote.modelo, i.lote.cidade, i.lote.processo, i.lote.placa, i.lote.comitente, i.leiloeiro].filter(Boolean).join(" ")).includes(q),
     );
   }
   if (f.veredito?.length && ignorar !== "veredito") itens = itens.filter((i) => f.veredito!.includes(i.raiox.veredito));
+  if (f.origem?.length && ignorar !== "origem") itens = itens.filter((i) => f.origem!.includes(i.lote.origem ?? ""));
   if (f.leiloeiro?.length && ignorar !== "leiloeiro") itens = itens.filter((i) => f.leiloeiro!.includes(leiloeiroDe(i)));
   if (f.cidade?.length && ignorar !== "cidade") itens = itens.filter((i) => f.cidade!.includes(cidadeDe(i)));
   if (f.dia?.length && ignorar !== "dia") itens = itens.filter((i) => f.dia!.includes(diaDe(i) ?? ""));
@@ -89,11 +90,16 @@ export function opcoesDosFiltros(todos: LoteComRaioX[], f: Filtros, cfg: Config,
     for (const v of f[campo] ?? []) if (!m.has(v)) m.set(v, 0);
     return m;
   };
+  const orig = contar("origem", (i) => i.lote.origem ?? "");
   const vered = contar("veredito", (i) => i.raiox.veredito);
   const porQtd = (m: Map<string, number>): Opcao[] =>
     [...m].map(([valor, qtd]) => ({ valor, rotulo: valor, qtd })).sort((a, b) => b.qtd - a.qtd || a.rotulo.localeCompare(b.rotulo, "pt-BR"));
   return {
     veredito: Object.keys(ROTULO_VEREDITO).map((v) => ({ valor: v, rotulo: ROTULO_VEREDITO[v], qtd: vered.get(v) ?? 0 })),
+    origem: [
+      { valor: "banco", rotulo: "Banco", qtd: orig.get("banco") ?? 0 },
+      { valor: "frota", rotulo: "Frota de empresa", qtd: orig.get("frota") ?? 0 },
+    ],
     leiloeiro: porQtd(contar("leiloeiro", leiloeiroDe)),
     cidade: porQtd(contar("cidade", cidadeDe)),
     dia: agenda(contar("dia", (i) => diaDe(i) ?? ""), f.dia ?? [], diaSP(agora)),

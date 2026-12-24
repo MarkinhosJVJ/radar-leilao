@@ -1,12 +1,17 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { alternar, urlFiltros, type CampoLista, type Filtros, type Opcao } from "@/lib/filtros-url";
+import { ABA_EXTRA, alternar, urlFiltros, type CampoLista, type Filtros, type Opcao } from "@/lib/filtros-url";
 
 const PRACAS = [
   { valor: "radar", rotulo: "Radar", dica: "2ª praça, praça única, 1ª com bom desconto ou sem FIPE" },
   { valor: "abertos", rotulo: "Todos abertos", dica: "Todos os lotes que ainda não encerraram" },
   { valor: "2a", rotulo: "Só 2ª praça", dica: "Só lotes já na 2ª praça" },
+  { valor: "todos", rotulo: "Inclui encerrados", dica: "Todos, inclusive os já encerrados" },
+];
+
+const SITUACOES = [
+  { valor: "radar", rotulo: "Abertos", dica: "Leilões que ainda não encerraram" },
   { valor: "todos", rotulo: "Inclui encerrados", dica: "Todos, inclusive os já encerrados" },
 ];
 
@@ -28,18 +33,21 @@ type Props = {
   filtros: Filtros;
   opcoes: Record<CampoLista, Opcao[]>;
   total: number;
+  /** Caminho da aba (padrão: o radar judicial). */
+  base?: string;
   children: React.ReactNode;
 };
 
 /** Filtros que se aplicam na hora: cada clique ou digitação atualiza a lista sem recarregar a página. */
-export function PainelFiltros({ filtros, opcoes, total, children }: Props) {
+export function PainelFiltros({ filtros, opcoes, total, base = "/", children }: Props) {
   const router = useRouter();
+  const extra = base === ABA_EXTRA;
   const [pendente, iniciar] = useTransition();
   const [f, setF] = useState(filtros);
   const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Quando a URL muda por fora (voltar do navegador, cartões do resumo), acompanha.
-  const chave = urlFiltros(filtros);
+  const chave = urlFiltros(filtros, base);
   useEffect(() => {
     if (!espera.current) setF(filtros);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -49,7 +57,7 @@ export function PainelFiltros({ filtros, opcoes, total, children }: Props) {
     if (espera.current) clearTimeout(espera.current);
     espera.current = null;
     setF(novo);
-    iniciar(() => router.replace(urlFiltros(novo), { scroll: false }));
+    iniciar(() => router.replace(urlFiltros(novo, base), { scroll: false }));
   };
   /** Campos de texto: espera a pessoa parar de digitar. */
   const digitar = (novo: Filtros) => {
@@ -57,7 +65,7 @@ export function PainelFiltros({ filtros, opcoes, total, children }: Props) {
     if (espera.current) clearTimeout(espera.current);
     espera.current = setTimeout(() => {
       espera.current = null;
-      iniciar(() => router.replace(urlFiltros(novo), { scroll: false }));
+      iniciar(() => router.replace(urlFiltros(novo, base), { scroll: false }));
     }, 450);
   };
 
@@ -74,14 +82,14 @@ export function PainelFiltros({ filtros, opcoes, total, children }: Props) {
               type="search"
               value={f.q ?? ""}
               onChange={(e) => digitar({ ...f, q: e.target.value || undefined })}
-              placeholder="Modelo, cidade, placa, leiloeiro ou processo"
+              placeholder={extra ? "Modelo, cidade, leiloeiro ou vendedor" : "Modelo, cidade, placa, leiloeiro ou processo"}
               className="campo"
             />
           </div>
           <div>
-            <span className="rotulo">Praça</span>
-            <div className="flex flex-wrap rounded-lg border border-slate-300 bg-white p-0.5" role="group" aria-label="Praça">
-              {PRACAS.map((p) => (
+            <span className="rotulo">{extra ? "Situação" : "Praça"}</span>
+            <div className="flex flex-wrap rounded-lg border border-slate-300 bg-white p-0.5" role="group" aria-label={extra ? "Situação" : "Praça"}>
+              {(extra ? SITUACOES : PRACAS).map((p) => (
                 <button
                   key={p.valor}
                   type="button"
@@ -125,6 +133,23 @@ export function PainelFiltros({ filtros, opcoes, total, children }: Props) {
           </div>
         </div>
 
+        {extra && (
+          <div>
+            <span className="rotulo">Quem vende</span>
+            <div className="flex flex-wrap gap-2">
+              {opcoes.origem.map((o) => {
+                const on = !!f.origem?.includes(o.valor);
+                return (
+                  <Chip key={o.valor} ativo={on} onClick={() => ir(alternar(f, "origem", o.valor))} desativado={!on && !o.qtd}>
+                    {o.rotulo}
+                    <Qtd n={o.qtd} ativo={on} />
+                  </Chip>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           <MultiSelect rotulo="Leiloeiro" opcoes={opcoes.leiloeiro} escolhidas={f.leiloeiro ?? []} onAlternar={(v) => ir(alternar(f, "leiloeiro", v))} onLimpar={() => ir({ ...f, leiloeiro: undefined })} />
           <MultiSelect rotulo="Cidade" opcoes={opcoes.cidade} escolhidas={f.cidade ?? []} onAlternar={(v) => ir(alternar(f, "cidade", v))} onLimpar={() => ir({ ...f, cidade: undefined })} />
@@ -134,7 +159,7 @@ export function PainelFiltros({ filtros, opcoes, total, children }: Props) {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Chip ativo={!!f.parcelavel} onClick={() => ir({ ...f, parcelavel: f.parcelavel ? undefined : "1" })}>Aceita parcelar (art. 895)</Chip>
+          {!extra && <Chip ativo={!!f.parcelavel} onClick={() => ir({ ...f, parcelavel: f.parcelavel ? undefined : "1" })}>Aceita parcelar (art. 895)</Chip>}
           <Chip ativo={!!f.favoritos} onClick={() => ir({ ...f, favoritos: f.favoritos ? undefined : "1" })}>★ Só favoritos</Chip>
         </div>
       </section>
@@ -312,7 +337,7 @@ function chipsAtivos(f: Filtros, opcoes: Record<CampoLista, Opcao[]>): Ativo[] {
   const r: Ativo[] = [];
   const rotulo = (campo: CampoLista, v: string) => opcoes[campo].find((o) => o.valor === v)?.rotulo ?? v;
   for (const v of f.dia ?? []) r.push({ chave: `dia:${v}`, texto: `leilão ${rotulo("dia", v).toLowerCase()}`, remover: (x) => alternar(x, "dia", v) });
-  for (const campo of ["veredito", "leiloeiro", "cidade"] as const)
+  for (const campo of ["veredito", "origem", "leiloeiro", "cidade"] as const)
     for (const v of f[campo] ?? []) r.push({ chave: `${campo}:${v}`, texto: rotulo(campo, v), remover: (x) => alternar(x, campo, v) });
   if (f.q) r.push({ chave: "q", texto: `“${f.q}”`, remover: (x) => ({ ...x, q: undefined }) });
   if (f.precoMax) r.push({ chave: "precoMax", texto: `até R$ ${Number(f.precoMax).toLocaleString("pt-BR")}`, remover: (x) => ({ ...x, precoMax: undefined }) });

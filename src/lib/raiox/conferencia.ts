@@ -43,11 +43,49 @@ export const CHECKLIST: ItemChecklist[] = [
   },
 ];
 
+/** Ficha dos leilões de banco e frota (sem processo judicial). */
+export const CHECKLIST_EXTRA: ItemChecklist[] = [
+  {
+    id: "leiloeiro-oficial",
+    titulo: "Leiloeiro é oficial e o site é o verdadeiro",
+    como: "Procure o nome do leiloeiro na Junta Comercial e confira o endereço do site. Site falso de leilão é golpe comum.",
+    link: "https://www.institucional.jucesp.sp.gov.br",
+  },
+  {
+    id: "edital-lido",
+    titulo: "Condições de venda lidas",
+    como: "Confira comissão, taxas de pátio e documentação, prazo de pagamento, prazo do documento e se a venda depende de aprovação do vendedor.",
+  },
+  {
+    id: "multas-restricoes",
+    titulo: "Débitos e restrições consultados",
+    como: "Peça a placa completa ao leiloeiro e consulte multas, IPVA, restrições e passagem por leilão ou sinistro.",
+    link: "https://www.detran.sp.gov.br",
+  },
+  {
+    id: "visita",
+    titulo: "Carro visto, de preferência com mecânico",
+    como: "Vá na visitação. Peça para ligar o motor e confira chassi, câmbio, pneus e sinais de batida ou enchente.",
+  },
+  {
+    id: "seguro",
+    titulo: "Seguro cotado",
+    como: "Cote antes do lance: algumas seguradoras recusam ou pagam menos por carro de leilão.",
+  },
+  {
+    id: "dinheiro",
+    titulo: "Lance máximo definido",
+    como: "Anote o seu limite antes e não passe dele: o preço costuma subir nos últimos minutos.",
+  },
+];
+
 /**
  * O que o sistema já conferiu sozinho em cada item da ficha.
  * ok/problema = conferido pelo sistema; voce = depende de você (e o porquê).
  */
 export type ItemAuto = { status: "ok" | "problema" | "voce"; texto: string; link?: string };
+
+const pctDe = (n: number) => `${Math.round(n)}%`;
 
 type Entrada = {
   lote: LoteRaioX & {
@@ -83,6 +121,18 @@ export function conferenciaAutomatica({ lote, raiox, processo, leiloeiro, cfg }:
   const riscos = raiox.riscos;
   const tem = (...ids: string[]) => riscos.filter((r) => ids.includes(r.id));
   const out: Record<string, ItemAuto> = {};
+
+  if (lote.tipo === "extrajudicial") {
+    const restr = tem("alienacao", "restricao", "adulteracao", "sinistro", "sucata");
+    if (restr.length) out["multas-restricoes"] = { status: "problema", texto: `O texto do lote cita: ${lista(restr)}.` };
+    if (v.limites) {
+      out.dinheiro = {
+        status: "voce",
+        texto: `Pelo seu limite: até ${reais(v.limites.revenda)} para revender (${pctDe(cfg.extraLimiteRevendaPct)} da FIPE) ou ${reais(v.limites.uso)} para uso próprio (${pctDe(cfg.extraLimiteUsoPct)}).`,
+      };
+    }
+    return out;
+  }
 
   // 1. Leiloeiro e site
   const siteLote = host(lote.url);

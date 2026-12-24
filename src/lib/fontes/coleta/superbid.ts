@@ -12,7 +12,7 @@ import { cidadeUf, completar, definidos } from "./util";
  */
 
 const API = "https://offer-query.superbid.net/offers/";
-const SITE = "https://www.superbid.net";
+export const SITE = "https://www.superbid.net";
 
 /** Loja da Superbid → site do leiloeiro (do diretório de leiloarias de SP). */
 const LOJAS: Record<number, [string, string]> = {
@@ -79,13 +79,13 @@ export type OfertaSuperbid = {
 };
 
 /** "2027-01-14 14:00:00" (hora de Brasília) → Date */
-function data(s: string | undefined): Date | undefined {
+export function data(s: string | undefined): Date | undefined {
   if (!s || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(s)) return undefined;
   const d = new Date(`${s.replace(" ", "T").slice(0, 19)}-03:00`);
   return Number.isNaN(d.getTime()) ? undefined : d;
 }
 
-function semHtml(s: string | undefined): string {
+export function semHtml(s: string | undefined): string {
   return (s ?? "")
     .replace(/<br\s*\/?>|<\/p>|<\/li>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
@@ -95,7 +95,7 @@ function semHtml(s: string | undefined): string {
     .trim();
 }
 
-function slugUrl(s: string): string {
+export function slugUrl(s: string): string {
   return normalizar(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
 }
 
@@ -123,6 +123,18 @@ function pracas(o: OfertaSuperbid): Extraido {
   return definidos(c);
 }
 
+/** Leiloeiro dono da loja em que a oferta está. */
+export function leiloeiroDaLoja(o: OfertaSuperbid): LoteColetado["leiloeiro"] {
+  const loja = o.store?.id ? LOJAS[o.store.id] : undefined;
+  if (loja) return { slug: loja[0], nome: loja[1], site: `https://www.${loja[0]}` };
+  if (!o.store?.name) return undefined;
+  return {
+    slug: `superbid-${o.store.id}`,
+    nome: o.store.name.replace(/\b\p{L}+/gu, (w) => w[0] + w.slice(1).toLowerCase()),
+    site: `${SITE}/loja-oficial/${slugUrl(o.store.name)}-${o.store.id}`,
+  };
+}
+
 /** Oferta da API → lote do radar (ou nada se não for judicial / não for de SP). */
 export function lerOfertaSuperbid(o: OfertaSuperbid): LoteColetado | undefined {
   const judicial = (o.auction?.subMarketplaces ?? []).some((s) => /judicial/i.test(s.subMarketplaceDesc));
@@ -144,7 +156,6 @@ export function lerOfertaSuperbid(o: OfertaSuperbid): LoteColetado | undefined {
     avaliacao ? { avaliacao: Number(avaliacao.replace(/\./g, "").replace(",", ".")) } : undefined,
     extrairDoTexto(texto),
   );
-  const loja = o.store?.id ? LOJAS[o.store.id] : undefined;
   return {
     idExterno: `superbid-${o.id}`,
     url: `${SITE}/oferta/${slugUrl(titulo || "lote")}-${o.id}`,
@@ -152,17 +163,14 @@ export function lerOfertaSuperbid(o: OfertaSuperbid): LoteColetado | undefined {
     descricao,
     fotos: (o.product?.galleryJson ?? []).filter((f) => f.type !== "video" && f.link).map((f) => f.link!),
     campos,
-    leiloeiro: loja
-      ? { slug: loja[0], nome: loja[1], site: `https://www.${loja[0]}` }
-      : o.store?.name
-        ? { slug: `superbid-${o.store.id}`, nome: o.store.name.replace(/\b\p{L}+/gu, (w) => w[0] + w.slice(1).toLowerCase()), site: `${SITE}/loja-oficial/${slugUrl(o.store.name)}-${o.store.id}` }
-        : undefined,
+    leiloeiro: leiloeiroDaLoja(o),
   };
 }
 
-function urlPagina(p: number) {
+/** Página da API. `segmento`: Judicial, Corporativo ou PME. */
+export function urlPagina(p: number, segmento = "Judicial") {
   const q = new URLSearchParams({
-    filter: "product.productType.description:carros-motos;auction.subMarketplaces.subMarketplaceDesc:Judicial",
+    filter: `product.productType.description:carros-motos;auction.subMarketplaces.subMarketplaceDesc:${segmento}`,
     locale: "pt_BR",
     orderBy: "endDate:asc",
     pageNumber: String(p),

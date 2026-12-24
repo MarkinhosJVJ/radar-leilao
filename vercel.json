@@ -58,6 +58,11 @@
       "timezone": "America/Sao_Paulo",
       "function": "api/agendado"
     },
+    "busca-extra": {
+      "schedule": "20 4,10,16,22 * * *",
+      "timezone": "America/Sao_Paulo",
+      "function": "api/agendado"
+    },
     "busca-degrau": {
       "schedule": "45 5,11,17,23 * * *",
       "timezone": "America/Sao_Paulo",

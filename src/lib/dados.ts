@@ -38,8 +38,8 @@ function processoParaRaioX(p: Processo | null) {
 
 export type { Filtros, LoteComRaioX } from "@/lib/filtros";
 
-/** Todos os lotes com o raio-X já calculado, e a configuração usada. */
-export async function carregarLotes(): Promise<{ itens: LoteComRaioX[]; cfg: Config }> {
+/** Os lotes de uma aba (judicial ou banco e frota) com o raio-X já calculado, e a configuração usada. */
+export async function carregarLotes(tipo: "judicial" | "extrajudicial" = "judicial"): Promise<{ itens: LoteComRaioX[]; cfg: Config }> {
   const db = await getDb();
   const cfg = await getConfig();
   const rows = await db
@@ -47,6 +47,7 @@ export async function carregarLotes(): Promise<{ itens: LoteComRaioX[]; cfg: Con
     .from(lotes)
     .leftJoin(leiloeiros, eq(lotes.leiloeiroId, leiloeiros.id))
     .leftJoin(processos, eq(lotes.processo, processos.numero))
+    .where(eq(lotes.tipo, tipo))
     .orderBy(desc(lotes.criadoEm));
 
   const agora = new Date();

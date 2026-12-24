@@ -39,7 +39,7 @@ export type AjustesLote = {
   lancePretendido?: number;
 };
 
-/** Um lote (veículo) em leilão judicial. Valores em reais (numeric). */
+/** Um lote (veículo) em leilão. Valores em reais (numeric). */
 export const lotes = pgTable(
   "lotes",
   {
@@ -47,6 +47,14 @@ export const lotes = pgTable(
     leiloeiroId: integer("leiloeiro_id").references(() => leiloeiros.id),
     /** Coletor que trouxe o lote (mega, zuk, publicjud...); null = importado à mão. */
     fonte: text("fonte"),
+    /** judicial | extrajudicial (carro de banco ou de frota: aba própria) */
+    tipo: text("tipo").notNull().default("judicial"),
+    /** Extrajudicial: banco | frota */
+    origem: text("origem"),
+    /** Extrajudicial: quem está vendendo. */
+    comitente: text("comitente"),
+    /** Extrajudicial: taxas fixas que o site informa (pátio, documentação), em R$. */
+    taxas: numeric("taxas", { mode: "number" }),
     /** Identificador do lote no site de origem, para não duplicar. */
     idExterno: text("id_externo"),
     url: text("url"),

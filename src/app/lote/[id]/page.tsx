@@ -8,9 +8,10 @@ import { Checklist } from "@/components/Checklist";
 import { FipePicker } from "@/components/FipePicker";
 import { COR_NIVEL, ROTULO_NIVEL, Veredito } from "@/components/Veredito";
 import { obterLote } from "@/lib/dados";
+import { ABA_EXTRA } from "@/lib/filtros-url";
 import { brl, dataBR, paraInputData, pct } from "@/lib/formato";
 import { dataDoPreco, precoDa2aPraca } from "@/lib/raiox";
-import { CHECKLIST } from "@/lib/raiox/conferencia";
+import { CHECKLIST, CHECKLIST_EXTRA } from "@/lib/raiox/conferencia";
 
 const PRACA = { "1a": "1ª praça", "2a": "2ª praça", encerrado: "Encerrado", indefinida: "Não informada" } as const;
 
@@ -27,10 +28,13 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
   const aj = lote.ajustes ?? {};
   const de2a = precoDa2aPraca(v);
   const encerra = dataDoPreco(lote, v);
+  const extra = lote.tipo === "extrajudicial";
 
   return (
     <div className="space-y-6">
-      <Link href="/" className="text-sm text-slate-600 hover:underline">← Voltar ao radar</Link>
+      <Link href={extra ? ABA_EXTRA : "/"} className="text-sm text-slate-600 hover:underline">
+        ← Voltar {extra ? "para Banco e frota" : "ao radar"}
+      </Link>
 
       {/* Cabeçalho no estilo do card */}
       <section className="cartao grid overflow-hidden md:grid-cols-[1.1fr_1fr]">
@@ -38,11 +42,12 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
         <div className="flex flex-col gap-4 p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-marca">JUDICIAL · {PRACA[v.praca].toUpperCase()}</span>
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-marca">{extra ? (lote.origem === "banco" ? "BANCO" : "FROTA DE EMPRESA") : `JUDICIAL · ${PRACA[v.praca].toUpperCase()}`}</span>
               <h1 className="mt-2 text-2xl font-bold leading-tight">{lote.titulo}</h1>
               <p className="mt-1 text-xs font-medium uppercase text-slate-500">
                 📍 {lote.cidade ?? "Cidade não informada"}/{lote.uf ?? "SP"} · {leiloeiro?.nome ?? "—"}
               </p>
+              {extra && lote.comitente && <p className="mt-1 text-sm text-slate-600">Vendido por {lote.comitente}</p>}
             </div>
             <form action={alternarFavorito.bind(null, lote.id)}>
               <button className="text-2xl" title={lote.favorito ? "Tirar dos favoritos" : "Favoritar"} aria-label="Favoritar">
@@ -116,11 +121,20 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
           <Bloco n={2} titulo="Valores e datas">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
               <Dado k="FIPE" v={lote.fipeValor ? `${brl(lote.fipeValor)}` : "—"} sub={lote.fipeModelo ? `${lote.fipeModelo} · ${lote.fipeReferencia}` : undefined} />
-              <Dado k="Avaliação judicial" v={brl(lote.avaliacao)} />
+              {!extra && <Dado k="Avaliação judicial" v={brl(lote.avaliacao)} />}
               <Dado k="Lance atual" v={brl(lote.lanceAtual)} />
-              <Dado k="1ª praça" v={dataBR(lote.data1aPraca, true)} sub={`mínimo ${brl(lote.lanceMinimo1a)}`} />
-              <Dado k="2ª praça" v={dataBR(lote.data2aPraca, true)} sub={`mínimo ${brl(lote.lanceMinimo2a)}`} />
-              <Dado k="Lance / avaliação" v={pct(v.pctAvaliacao)} />
+              {extra ? (
+                <>
+                  <Dado k="Leilão" v={dataBR(lote.data2aPraca, true)} sub={`lance inicial ${brl(lote.lanceMinimo2a)}`} />
+                  <Dado k="Custo total / FIPE" v={pct(v.limites?.pctFipe ?? null)} />
+                </>
+              ) : (
+                <>
+                  <Dado k="1ª praça" v={dataBR(lote.data1aPraca, true)} sub={`mínimo ${brl(lote.lanceMinimo1a)}`} />
+                  <Dado k="2ª praça" v={dataBR(lote.data2aPraca, true)} sub={`mínimo ${brl(lote.lanceMinimo2a)}`} />
+                  <Dado k="Lance / avaliação" v={pct(v.pctAvaliacao)} />
+                </>
+              )}
             </dl>
             {lote.fipeValor && lote.fipeAuto ? (
               <details className="mt-4 rounded-lg bg-amber-50 p-3 text-sm">
@@ -142,8 +156,8 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
             )}
           </Bloco>
 
-          {/* 3. Processo */}
-          <Bloco
+          {/* 3. Processo (só no judicial) */}
+          {!extra && <Bloco
             n={3}
             titulo="Andamento do processo"
             sub={lote.processo ? `${lote.processo}${processo ? ` · consultado em ${dataBR(processo.consultadoEm, true)}` : ""}` : "sem número"}
@@ -195,10 +209,10 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
                     : "Informe o número do processo em \"Editar dados do lote\".")}
               </p>
             )}
-          </Bloco>
+          </Bloco>}
 
           {/* 4. Local */}
-          <Bloco n={4} titulo="Local e visita">
+          <Bloco n={extra ? 3 : 4} titulo="Local e visita">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
               <Dado k="Cidade" v={`${lote.cidade ?? "—"}/${lote.uf ?? "SP"}`} />
               <Dado k="Onde o carro está" v={lote.localGuarda ?? "Ver no edital"} />
@@ -215,10 +229,10 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
           </Bloco>
 
           {/* 5. Conferência humana */}
-          <Bloco n={5} titulo="Conferência antes do lance" sub="O sistema confere o que dá; o que pede você vem explicado">
+          <Bloco n={extra ? 4 : 5} titulo="Conferência antes do lance" sub="O sistema confere o que dá; o que pede você vem explicado">
             <Checklist
               loteId={lote.id}
-              itens={CHECKLIST}
+              itens={extra ? CHECKLIST_EXTRA : CHECKLIST}
               salvos={conferencia?.itens ?? []}
               conferido={conferencia?.conferidoPorHumano ?? false}
               auto={auto}
@@ -228,7 +242,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
 
         <div className="space-y-6">
           {/* 6. Custo */}
-          <Bloco n={6} titulo="Quanto sai de verdade">
+          <Bloco n={extra ? 5 : 6} titulo="Quanto sai de verdade">
             <table className="w-full text-sm">
               <tbody>
                 <tr className="border-b border-slate-100">
@@ -255,6 +269,17 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
                 {v.economia > 0 ? `Economia de ${brl(v.economia)} sobre a FIPE` : `${brl(-v.economia)} acima da FIPE`}
               </p>
             )}
+            {v.limites && raiox.riscos.some((x) => ["mecanica", "motor-nao-testado", "depenado", "alagado"].includes(x.id)) && (
+              <p className="mt-3 rounded-md bg-amber-50 p-2 text-xs text-amber-900">
+                O lance máximo abaixo só conta {brl(cfg.extraReparos)} de reparos. O motor deste carro tem problema: tire do lance o preço do conserto.
+              </p>
+            )}
+            {v.limites && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Tile titulo={`Lance máximo para revender (${cfg.extraLimiteRevendaPct}% FIPE)`} valor={v.limites.revenda ? brl(v.limites.revenda) : "Não compensa"} />
+                <Tile titulo={`Lance máximo para uso próprio (${cfg.extraLimiteUsoPct}% FIPE)`} valor={v.limites.uso ? brl(v.limites.uso) : "Não compensa"} />
+              </div>
+            )}
             <form action={salvarAjustes.bind(null, lote.id)} className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
               <p className="col-span-2 text-xs font-semibold text-slate-600">Simular e ajustar</p>
               <Campo nome="lancePretendido" rotulo="Seu lance (R$)" valor={aj.lancePretendido} />
@@ -263,7 +288,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
               <div>
                 <label className="rotulo" htmlFor="debitosFicam">Débitos ficam com você?</label>
                 <select id="debitosFicam" name="debitosFicam" className="campo" defaultValue={aj.debitosFicam == null ? "" : aj.debitosFicam ? "sim" : "nao"}>
-                  <option value="">Automático ({v.debitos.fonte === "lei" ? "regra legal: não" : v.debitosFicam ? "edital: sim" : "edital: não"})</option>
+                  <option value="">Automático ({v.debitos.fonte === "lei" ? "regra legal: não" : v.debitos.fonte === "sem-info" ? "não informado: sim" : v.debitosFicam ? "edital: sim" : "edital: não"})</option>
                   <option value="sim">Sim</option>
                   <option value="nao">Não</option>
                 </select>
@@ -275,8 +300,8 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
             </form>
           </Bloco>
 
-          {/* 7. Pagamento */}
-          <Bloco n={7} titulo="Como pagar">
+          {/* 7. Pagamento (parcelamento é do judicial) */}
+          {!extra && <Bloco n={7} titulo="Como pagar">
             {v.parcelamento ? (
               <div className="space-y-3 text-sm">
                 <p>
@@ -299,14 +324,14 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
             ) : (
               <p className="text-sm text-slate-600">Informe o lance mínimo para simular.</p>
             )}
-          </Bloco>
+          </Bloco>}
 
           {/* 8. Revenda */}
-          <Bloco n={8} titulo="Se for revender">
+          <Bloco n={extra ? 6 : 8} titulo="Se for revender">
             {v.revenda ? (
               <div className="grid grid-cols-2 gap-2">
                 <Tile titulo={`Venda (${aj.vendaEstimada ? "sua estimativa" : `${cfg.vendaPctFipe}% FIPE`})`} valor={brl(v.revenda.vendaEstimada)} />
-                <Tile titulo="Preparação" valor={brl(cfg.custoPreparacao)} />
+                <Tile titulo={extra ? "Custo total (já com reparos)" : "Preparação"} valor={brl(extra ? v.custoTotal : cfg.custoPreparacao)} />
                 <Tile titulo="Lucro estimado" valor={brl(v.revenda.lucro)} destaque={v.revenda.lucro > 0} />
                 <Tile titulo="Margem sobre o investido" valor={pct(v.revenda.margemPct)} destaque={v.revenda.margemPct > 15} />
               </div>
@@ -316,7 +341,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
           </Bloco>
 
           {/* 9. Veículo */}
-          <Bloco n={9} titulo="Identificação do veículo">
+          <Bloco n={extra ? 7 : 9} titulo="Identificação do veículo">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
               <Dado k="Marca / modelo" v={[lote.marca, lote.modelo].filter(Boolean).join(" ") || "—"} />
               <Dado k="Ano" v={lote.anoFabricacao || lote.anoModelo ? `${lote.anoFabricacao ?? "?"}/${lote.anoModelo ?? "?"}` : "—"} />

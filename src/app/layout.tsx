@@ -30,8 +30,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <span className="grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-sm">2ª</span>
               Radar 2ª Praça
             </Link>
-            <nav className="flex gap-1 text-sm">
-              <Link href="/" className="rounded-md px-3 py-1.5 hover:bg-white/10">Radar</Link>
+            <nav className="flex flex-wrap gap-1 text-sm">
+              <Link href="/" className="rounded-md px-3 py-1.5 hover:bg-white/10">Judicial</Link>
+              <Link href="/banco-e-frota" className="rounded-md px-3 py-1.5 hover:bg-white/10">Banco e frota</Link>
               <Link href="/coletas" className="rounded-md px-3 py-1.5 hover:bg-white/10">Coletas</Link>
               <Link href="/importar" className="rounded-md px-3 py-1.5 hover:bg-white/10">Adicionar lote</Link>
               <Link href="/config" className="rounded-md px-3 py-1.5 hover:bg-white/10">Configurações</Link>

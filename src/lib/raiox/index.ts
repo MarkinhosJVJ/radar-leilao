@@ -22,7 +22,7 @@ export function raioX(
   const valores = calcularValores(lote, cfg, agora);
   const riscos = [
     ...riscosDoLote(lote),
-    ...riscosDoProcesso(processo, Boolean(lote.processo), agora),
+    ...(lote.tipo === "extrajudicial" ? [] : riscosDoProcesso(processo, Boolean(lote.processo), agora)),
     ...riscosDeValores(lote, valores, cfg, agora),
   ].sort((a, b) => PESO[a.nivel] - PESO[b.nivel]);
 
@@ -37,7 +37,7 @@ export function raioX(
     resumo = `Veículo apresenta riscos relevantes ao arrematante: ${criticos
       .map((r) => r.titulo.toLowerCase())
       .join("; ")}.`;
-  } else if (altos.length || medios.some((r) => ["sem-fipe", "sem-lance", "desconto-baixo"].includes(r.id))) {
+  } else if (altos.length || medios.some((r) => ["sem-fipe", "sem-lance", "desconto-baixo", "so-uso"].includes(r.id))) {
     veredito = "atencao";
     const motivos = [...altos, ...medios].slice(0, 3).map((r) => r.titulo.toLowerCase());
     resumo = `Pode valer a pena, mas confira antes: ${motivos.join("; ")}.`;
@@ -45,7 +45,7 @@ export function raioX(
     veredito = "recomendado";
     resumo =
       valores.descontoFipePct != null
-        ? `Sem riscos relevantes encontrados e ${valores.descontoFipePct.toFixed(0)}% abaixo da FIPE, já com custos.`
+        ? `Sem riscos relevantes no texto do lote e ${valores.descontoFipePct.toFixed(0)}% abaixo da FIPE, já com custos.`
         : "Sem riscos relevantes encontrados.";
   }
 

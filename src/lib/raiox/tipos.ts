@@ -24,6 +24,16 @@ export type Config = {
   entradaPct: number;
   /** Número de parcelas do art. 895 (até 30). */
   parcelas: number;
+  /** Banco/frota: taxas de pátio e documentação quando o site não informa (R$). */
+  extraTaxas: number;
+  /** Banco/frota: reserva para reparos (R$). */
+  extraReparos: number;
+  /** Banco/frota: frete de carro guardado em outro estado (R$). */
+  extraFrete: number;
+  /** Banco/frota: custo total máximo para revender (% da FIPE). */
+  extraLimiteRevendaPct: number;
+  /** Banco/frota: custo total máximo para uso próprio (% da FIPE). */
+  extraLimiteUsoPct: number;
   /** Quanto você pode gastar no total (R$). 0 = sem limite. */
   orcamentoMaximo: number;
   /** Quanto você tem para a entrada (R$). 0 = sem limite. */
@@ -40,12 +50,21 @@ export const CONFIG_PADRAO: Config = {
   desconto1aPracaPct: 30,
   entradaPct: 25,
   parcelas: 30,
+  extraTaxas: 2000,
+  extraReparos: 2500,
+  extraFrete: 1500,
+  extraLimiteRevendaPct: 65,
+  extraLimiteUsoPct: 80,
   orcamentoMaximo: 0,
   entradaDisponivel: 0,
 };
 
 /** O mínimo do lote que o raio-X precisa. Bate com a tabela `lotes`. */
 export type LoteRaioX = {
+  /** judicial (padrão) | extrajudicial */
+  tipo?: string | null;
+  /** Extrajudicial: taxas fixas informadas pelo site (R$). */
+  taxas?: number | null;
   titulo: string;
   descricao?: string | null;
   textoEdital?: string | null;
@@ -94,6 +113,8 @@ export type Custo = { nome: string; valor: number; estimado: boolean };
 export type Praca = "1a" | "2a" | "encerrado" | "indefinida";
 
 export type Valores = {
+  /** Banco/frota: até quanto dar de lance para o custo total caber no limite (null no judicial ou sem FIPE). */
+  limites: { revenda: number; uso: number; pctFipe: number | null } | null;
   praca: Praca;
   /** Lance usado nas contas e de onde ele veio. */
   lanceBase: number | null;

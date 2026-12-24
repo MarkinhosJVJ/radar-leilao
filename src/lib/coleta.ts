@@ -98,10 +98,10 @@ async function coletarFonte(db: DB, c: Conector, op: OpcoesVarredura, fim: numbe
   try {
     const fonteId = await garantirLeiloeiro(db, { slug: c.slug, nome: c.nome, site: c.site }, c.slug);
     const lista = await c.listar();
-    const alvo = lista.filter((r) => r.judicial && ehCarro(r.titulo) && ehDeSP(r));
+    const alvo = lista.filter((r) => (r.judicial || r.extrajudicial) && ehCarro(r.titulo) && (r.foraDeSP || ehDeSP(r)));
     n.encontrados = alvo.length;
     n.ignorados = lista.length - alvo.length;
-    log(`${c.nome}: ${lista.length} na lista, ${alvo.length} carros judiciais de SP`);
+    log(`${c.nome}: ${lista.length} na lista, ${alvo.length} carros para o radar`);
 
     let detalhes = 0;
     const limite = op.limiteDetalhes ?? env("COLETA_LIMITE_DETALHES", 80);
@@ -140,7 +140,7 @@ async function coletarFonte(db: DB, c: Conector, op: OpcoesVarredura, fim: numbe
           continue;
         }
         // A listagem pode não dizer o estado ("não informado"); a página do lote diz.
-        if (d.campos.uf && d.campos.uf.toUpperCase() !== "SP") {
+        if (!r.foraDeSP && d.campos.uf && d.campos.uf.toUpperCase() !== "SP") {
           n.ignorados++;
           continue;
         }
@@ -259,6 +259,10 @@ async function gravar(db: DB, c: Conector, fonteId: number, d: LoteColetado): Pr
     leiloeiroId,
     idExterno: d.idExterno,
     fonte: c.slug,
+    tipo: d.extrajudicial ? "extrajudicial" : "judicial",
+    origem: d.extrajudicial?.origem,
+    comitente: d.extrajudicial?.comitente,
+    taxas: d.extrajudicial?.taxas,
     vistoNaFonteEm: agora,
     detalhadoEm: agora,
   };

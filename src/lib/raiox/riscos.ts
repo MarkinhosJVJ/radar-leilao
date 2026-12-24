@@ -234,6 +234,43 @@ export function riscosDoLote(lote: LoteRaioX): Risco[] {
   const ids = new Set(doLote.map((r) => r.id));
   const doEdital = aplicar(REGRAS_LOTE, edital, "edital").filter((r) => !ids.has(r.id));
   const out = [...doLote, ...doEdital];
+  if (lote.tipo === "extrajudicial") {
+    // Os textos padrão falam de juiz e processo; aqui não há nenhum dos dois.
+    for (const r of out) {
+      if (r.id === "sem-documento") Object.assign(r, { curto: "confirme quem regulariza", detalhe: "Documento não acompanha. Confirme com o leiloeiro quem emite e quem paga a regularização." });
+      if (r.id === "restricao") Object.assign(r, { nivel: "alto", titulo: "Restrição citada no lote", curto: "confirme a baixa antes do lance", detalhe: "O texto cita restrição ou bloqueio. Fora do processo judicial não há juiz para baixar: exija a baixa do vendedor." });
+    }
+    if (/alagament|alagad|enchente/.test(desc)) {
+      out.push({
+        id: "alagado",
+        nivel: "critico",
+        titulo: "Carro de alagamento",
+        curto: "defeitos elétricos aparecem depois",
+        detalhe: "O lote diz que o carro passou por alagamento. Costuma dar defeito elétrico e de motor por muito tempo e vale bem menos na revenda.",
+        fonte: "lote",
+      });
+    }
+    if (/(motor|cambio): ?(ausente|depenad)/.test(desc)) {
+      out.push({
+        id: "depenado",
+        nivel: "critico",
+        titulo: "Motor ou câmbio depenado ou ausente",
+        curto: "conserto pode custar mais que o carro",
+        detalhe: "O lote diz que faltam o motor, o câmbio ou partes deles. A reserva para reparos do cálculo não cobre isso.",
+        fonte: "lote",
+      });
+    }
+    if (!ids.has("mecanica") && /motor:? (nao testado|avariad)|sem carga de bateria/.test(desc)) {
+      out.push({
+        id: "motor-nao-testado",
+        nivel: "alto",
+        titulo: "Motor avariado ou não testado",
+        curto: "o reparo pode passar da reserva",
+        detalhe: "O leiloeiro não garante que o motor funciona. A reserva para reparos do cálculo pode não bastar: visite antes.",
+        fonte: "lote",
+      });
+    }
+  }
   if (lote.fotos && lote.fotos.length === 0) {
     out.push({
       id: "sem-fotos",
@@ -329,6 +366,7 @@ export function riscosDoProcesso(proc: ProcessoRaioX | null, temNumero: boolean,
 
 export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora: Date): Risco[] {
   const out: Risco[] = [];
+  const extra = lote.tipo === "extrajudicial";
   if (!lote.fipeValor) {
     out.push({
       id: "sem-fipe",
@@ -338,6 +376,27 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       detalhe: "Sem a FIPE não dá para medir o desconto. Vincule o modelo na tabela FIPE.",
       fonte: "valores",
     });
+  } else if (extra) {
+    const pct = v.limites?.pctFipe;
+    if (pct != null && pct > cfg.extraLimiteUsoPct) {
+      out.push({
+        id: "acima-limite",
+        nivel: "critico",
+        titulo: `Custo passa de ${cfg.extraLimiteUsoPct}% da FIPE`,
+        curto: `já está em ${Math.round(pct)}%`,
+        detalhe: "Com comissão, taxas e reparos, não compensa nem para uso próprio.",
+        fonte: "valores",
+      });
+    } else if (pct != null && pct > cfg.extraLimiteRevendaPct) {
+      out.push({
+        id: "so-uso",
+        nivel: "medio",
+        titulo: "Só compensa para uso próprio",
+        curto: `custo em ${Math.round(pct)}% da FIPE`,
+        detalhe: `Para revender, o custo total deveria ficar em até ${cfg.extraLimiteRevendaPct}% da FIPE.`,
+        fonte: "valores",
+      });
+    }
   } else if (v.descontoFipePct != null) {
     if (v.descontoFipePct < 0) {
       out.push({
@@ -365,11 +424,11 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       nivel: "medio",
       titulo: "Lance mínimo não informado",
       curto: "custo não calculado",
-      detalhe: "Informe o lance mínimo da 2ª praça para calcular o custo.",
+      detalhe: extra ? "O site não informou o lance inicial." : "Informe o lance mínimo da 2ª praça para calcular o custo.",
       fonte: "valores",
     });
   }
-  if (lote.avaliacao && lote.lanceMinimo2a && lote.lanceMinimo2a < lote.avaliacao * 0.5) {
+  if (!extra && lote.avaliacao && lote.lanceMinimo2a && lote.lanceMinimo2a < lote.avaliacao * 0.5) {
     out.push({
       id: "preco-vil",
       nivel: "medio",
@@ -380,14 +439,14 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       fonte: "valores",
     });
   }
-  out.push(riscoDebitos(v));
+  out.push(riscoDebitos(v, extra));
   if (v.praca === "encerrado") {
     out.push({
       id: "encerrado",
       nivel: "info",
       titulo: "Leilão encerrado",
       curto: "já passou",
-      detalhe: "A data da 2ª praça já passou.",
+      detalhe: extra ? "A data do leilão já passou." : "A data da 2ª praça já passou.",
       fonte: "valores",
     });
   } else if (v.praca === "1a") {
@@ -464,13 +523,24 @@ export function parseDataBR(s: string | null | undefined): Date | null {
 const reais = (n: number) => "R$ " + n.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
 /** Débitos: quem paga, quanto e de onde veio a certeza. Sempre aparece no raio-X. */
-export function riscoDebitos(v: Valores): Risco {
+export function riscoDebitos(v: Valores, extra = false): Risco {
   const d = v.debitos;
   const quanto = d.valor != null ? reais(d.valor) : null;
   const deOnde =
-    d.fonte === "voce" ? "você marcou" : d.fonte === "edital" ? "o edital diz" : "regra legal; o edital não trata disso";
+    d.fonte === "voce" ? "você marcou" : d.fonte === "sem-info" ? "o lote não informa; fora do judicial, conte com pagar" : d.fonte === "edital" ? "o edital diz" : "regra legal; o edital não trata disso";
   const fonte = d.fonte === "edital" ? ("edital" as const) : ("valores" as const);
   const valores = d.valorTrechos.length ? ` Valores citados: ${d.valorTrechos.join(" ")}` : "";
+  if (d.ficam && d.valor === 0) {
+    return {
+      id: "debitos-arrematante",
+      nivel: "info",
+      titulo: "Débitos ficam com você, mas nada consta",
+      curto: "confirme antes do lance",
+      detalhe: `O lote diz que não há débitos em aberto; se aparecer algum, é seu (${deOnde}).`,
+      fonte,
+      trecho: d.trecho,
+    };
+  }
   if (d.ficam) {
     return {
       id: "debitos-arrematante",
@@ -481,7 +551,7 @@ export function riscoDebitos(v: Valores): Risco {
         `Quem arremata paga IPVA, licenciamento e multas anteriores (${deOnde}).` +
         (quanto
           ? ` O valor citado já entrou no custo total; ele é da data da consulta e pode ter subido.`
-          : " O edital não diz quanto é: consulte pela placa/Renavam na SEFAZ e no Detran antes do lance.") +
+          : " O valor não foi informado: consulte pela placa/Renavam na SEFAZ e no Detran antes do lance.") +
         valores,
       fonte,
       trecho: d.trecho,
@@ -491,13 +561,13 @@ export function riscoDebitos(v: Valores): Risco {
   return {
     id: "debitos-no-preco",
     nivel: "info",
-    titulo: quanto ? `Débitos de ${quanto} saem do preço, não do seu bolso` : "Débitos saem do preço, não do seu bolso",
-    curto: d.fonte === "lei" ? "regra legal" : "edital confirma",
+    titulo: quanto ? `Débitos de ${quanto} ${extra ? "ficam com o vendedor" : "saem do preço, não do seu bolso"}` : extra ? "Débitos ficam com o vendedor" : "Débitos saem do preço, não do seu bolso",
+    curto: d.fonte === "lei" ? "regra legal" : extra ? "o lote confirma" : "edital confirma",
     detalhe:
       (d.fonte === "lei"
         ? "O edital não fala de débitos. Pela lei (art. 908, §1º, do CPC e art. 130 do CTN), IPVA, licenciamento e taxas anteriores são pagos com o valor da arrematação; multas de trânsito são do dono anterior."
-        : `IPVA e taxas anteriores são pagos com o valor da arrematação (${deOnde}).`) +
-      " Depois de arrematar, peça ao juiz o ofício ao Detran/SEFAZ para baixar os débitos antes da transferência." +
+        : `IPVA e taxas anteriores ${extra ? "ficam com quem vende" : "são pagos com o valor da arrematação"} (${deOnde}).`) +
+      (extra ? " Peça o comprovante de quitação antes da transferência." : " Depois de arrematar, peça ao juiz o ofício ao Detran/SEFAZ para baixar os débitos antes da transferência.") +
       aviso +
       valores,
     fonte,
