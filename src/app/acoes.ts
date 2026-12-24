@@ -204,6 +204,16 @@ export async function salvarConfiguracoes(_: EstadoForm, f: FormData): Promise<E
   return { ok: "Configurações salvas." };
 }
 
+/** Botão da aba "Banco e frota": busca só essas fontes (cabe no tempo da função). */
+export async function buscarBancoEFrota() {
+  after(() =>
+    varrer({ fontes: ["extra"], prazoMs: 270_000, log: (m) => console.log(`[coleta] ${m}`) })
+      .then(() => revalidatePath("/", "layout"))
+      .catch((e) => console.error("[coleta]", e)),
+  );
+  redirect("/coletas?iniciada=1");
+}
+
 /** Botão "Buscar agora": dispara a varredura em segundo plano e abre a tela de status. */
 export async function buscarAgora() {
   after(() =>

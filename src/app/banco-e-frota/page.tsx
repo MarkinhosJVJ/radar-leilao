@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { buscarBancoEFrota } from "@/app/acoes";
+import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { CardLote } from "@/components/CardLote";
 import { PainelFiltros } from "@/components/PainelFiltros";
 import { ProximosLeiloes, Resumo } from "@/components/ResumoRadar";
 import { carregarLotes } from "@/lib/dados";
 import { ABA_EXTRA, alternar, aplicarFiltros, lerFiltros, opcoesDosFiltros, ordenar, urlFiltros } from "@/lib/filtros";
+
+// A busca disparada pelo botão roda depois da resposta.
+export const maxDuration = 300;
 
 export const metadata: Metadata = { title: "Banco e frota · Radar 2ª Praça" };
 
@@ -27,7 +32,10 @@ export default async function BancoEFrota({ searchParams }: PageProps<"/banco-e-
         <p className="text-sm text-slate-600">
           Leilões que não são judiciais. O custo total já soma comissão, taxas, remoção, transferência e uma reserva para reparos.
         </p>
-        <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+        <form action={buscarBancoEFrota} className="mt-3">
+          <BotaoEnviar carregando="Iniciando…">Buscar agora</BotaoEnviar>
+        </form>
+        <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
           <strong>O preço ainda vai subir.</strong> A nota usa o lance de agora. Compare com o “seu lance máximo” de cada carro:
           até {cfg.extraLimiteRevendaPct}% da FIPE para revender e {cfg.extraLimiteUsoPct}% para uso próprio, já com os custos.{" "}
           <Link href="/config" className="underline">Mudar limites</Link>
