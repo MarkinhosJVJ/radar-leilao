@@ -18,7 +18,7 @@ import { COR_NIVEL, ROTULO_NIVEL, TEXTO_NIVEL, Veredito } from "@/components/Ver
 import { obterLote } from "@/lib/dados";
 import { ABA_DIRETA, ABA_EXTRA } from "@/lib/filtros-url";
 import { brl, dataBR, paraInputData, pct } from "@/lib/formato";
-import { calcularValores, dataDoPreco, precoDa2aPraca } from "@/lib/raiox";
+import { calcularValores, dataDoPreco } from "@/lib/raiox";
 import { linkGoogleAgenda, linkWhatsApp } from "@/lib/agenda";
 import { getDb } from "@/lib/db";
 import { historicoDeLances } from "@/lib/lances";
@@ -26,7 +26,7 @@ import { compromissoDoLote, textoDoLote } from "@/lib/resumo-lote";
 import { canalDe, foraDoJudicial } from "@/lib/raiox/canais";
 import { CHECKLIST, CHECKLIST_DIRETA, CHECKLIST_EXTRA } from "@/lib/raiox/conferencia";
 
-const PRACA = { "1a": "1ª praça", "2a": "2ª praça", encerrado: "Encerrado", indefinida: "Não informada" } as const;
+const PRACA = { "1a": "Data da 1ª praça", "2a": "Data da 2ª praça", unica: "Data do leilão", encerrado: "Encerrou em", indefinida: "Data do leilão" } as const;
 
 export async function generateMetadata({ params }: PageProps<"/lote/[id]">): Promise<Metadata> {
   const id = Number((await params).id);
@@ -46,7 +46,6 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
   const principal = raiox.riscos.find((x) => x.nivel === "critico");
   const v = raiox.valores;
   const aj = lote.ajustes ?? {};
-  const de2a = precoDa2aPraca(v);
   const encerra = dataDoPreco(lote, v);
   const direta = lote.tipo === "direta";
   const extra = foraDoJudicial(lote.tipo);
@@ -82,8 +81,8 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
           />
           <Regua grande custo={v.custoTotal} fipe={lote.fipeValor} desconto={v.descontoFipePct} minimo={cfg.descontoMinimoPct} />
           <dl className="grid grid-cols-2 gap-4 border-y border-slate-200 py-3">
-            <Dado k={de2a ? "Mínimo da 2ª praça" : v.origemLance.charAt(0).toUpperCase() + v.origemLance.slice(1)} v={brl(v.lanceBase)} />
-            <Dado k={direta ? (v.praca === "encerrado" ? "Encerrou em" : "Encerra em") : extra ? "Leilão" : v.praca === "encerrado" ? "Encerrou em" : encerra && encerra === lote.data2aPraca ? "Data da 2ª praça" : PRACA[v.praca]} v={dataBR(encerra, true)} />
+            <Dado k={v.origemLance.charAt(0).toUpperCase() + v.origemLance.slice(1)} v={brl(v.lanceBase)} />
+            <Dado k={direta ? (v.praca === "encerrado" ? "Encerrou em" : "Encerra em") : extra ? "Leilão" : PRACA[v.praca]} v={dataBR(encerra, true)} />
           </dl>
           {motivos.length ? (
             <ul className="space-y-1" aria-label="Por quê">
@@ -162,8 +161,8 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
                 </>
               ) : (
                 <>
-                  <Dado k="1ª praça" v={dataBR(lote.data1aPraca, true)} sub={`mínimo ${brl(lote.lanceMinimo1a)}`} />
-                  <Dado k="2ª praça" v={dataBR(lote.data2aPraca, true)} sub={`mínimo ${brl(lote.lanceMinimo2a)}`} />
+                  {v.praca !== "unica" && <Dado k="1ª praça" v={dataBR(lote.data1aPraca, true)} sub={`mínimo ${brl(lote.lanceMinimo1a)}`} />}
+                  <Dado k={v.praca === "unica" ? "Leilão (praça única ou 1ª não informada)" : "2ª praça"} v={dataBR(lote.data2aPraca, true)} sub={`mínimo ${brl(lote.lanceMinimo2a)}`} />
                   <Dado k="Lance sobre a avaliação" v={pct(v.pctAvaliacao)} />
                 </>
               )}

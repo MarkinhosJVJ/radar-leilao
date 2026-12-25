@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG_PADRAO, raioX, type LoteRaioX } from "./index";
-import { aceitaParcelamento, calcularValores, dataDoPreco, debitosFicamComArrematante, entraNoRadar, pracaAtual, precoDa2aPraca } from "./valores";
+import { aceitaParcelamento, calcularValores, dataDoPreco, debitosFicamComArrematante, entraNoRadar, pracaAtual } from "./valores";
 
 const agora = new Date("2026-12-20T12:00:00");
 
@@ -27,6 +27,20 @@ describe("praça atual", () => {
   it("2ª praça entre as datas", () => expect(pracaAtual(base, agora)).toBe("2a"));
   it("1ª praça antes da primeira data", () => expect(pracaAtual(base, new Date("2026-12-01"))).toBe("1a"));
   it("encerrado depois da segunda", () => expect(pracaAtual(base, new Date("2027-02-01"))).toBe("encerrado"));
+  const sem1a: LoteRaioX = { ...base, data1aPraca: null, lanceMinimo1a: null };
+  it("sem sinal de 1ª praça não chama de 2ª", () => {
+    expect(pracaAtual(sem1a, agora)).toBe("unica");
+    expect(calcularValores(sem1a, CONFIG_PADRAO, agora)).toMatchObject({ lanceBase: 36000, origemLance: "lance mínimo" });
+    expect(pracaAtual({ ...sem1a, tipo: "extrajudicial" }, agora)).toBe("2a");
+  });
+  it("sem a data da 1ª, é 2ª quando o edital mostra que ela já passou", () => {
+    const com = (textoEdital: string) => pracaAtual({ ...sem1a, textoEdital }, agora);
+    expect(com("início da captação de lances para o 1º LEILÃO no dia\n11/11/2026 a partir das 13:00 horas, com encerramento dia 13/11/2026")).toBe("2a");
+    expect(com("A primeira\npraça será encerrada no dia 02/12/2026, às 11h00")).toBe("2a");
+    expect(com("1º LEILÃO no dia 18/12/2026, com encerramento dia 22/12/2026. 2º leilão 10/01/2027")).toBe("unica");
+    expect(com("1ª praça: a designar. 2ª praça em 01/12/2026")).toBe("unica");
+    expect(com("em primeiro leilão por valor não inferior ao da avaliação")).toBe("unica");
+  });
 });
 
 describe("quais lotes entram no radar", () => {
@@ -38,19 +52,19 @@ describe("quais lotes entram no radar", () => {
     lanceMinimo2a: null,
     lanceAtual: null,
   });
-  const entra = (l: LoteRaioX) => entraNoRadar(l, calcularValores(l, CONFIG_PADRAO, agora), CONFIG_PADRAO);
+  const entra = (l: LoteRaioX) => entraNoRadar(calcularValores(l, CONFIG_PADRAO, agora), CONFIG_PADRAO);
   it("2ª praça entra", () => expect(entra(base)).toBe(true));
   it("praça única entra", () =>
     expect(entra({ ...base, data1aPraca: null, lanceMinimo1a: null })).toBe(true));
   const antes = new Date("2026-12-01");
-  const entraAntes = (l: LoteRaioX) => entraNoRadar(l, calcularValores(l, CONFIG_PADRAO, antes), CONFIG_PADRAO);
-  // 2ª praça 36.000 + 5% + 850 = 38.650 -> 44,8% abaixo da FIPE
-  it("1ª praça com 2ª barata já marcada entra (mede pelo preço da 2ª)", () => expect(entraAntes(base)).toBe(true));
-  // 2ª praça 50.000 + 5% + 850 = 53.350 -> 23,8% abaixo: não basta ter 2ª praça
-  it("1ª praça cuja 2ª praça tem pouco desconto fica de fora", () =>
-    expect(entraAntes({ ...base, lanceMinimo2a: 50000 })).toBe(false));
-  it("1ª praça com 2ª marcada mas sem preço entra (não dá para medir)", () =>
-    expect(entraAntes({ ...base, lanceMinimo1a: 69000, avaliacao: 69000, lanceMinimo2a: null })).toBe(true));
+  const entraAntes = (l: LoteRaioX) => entraNoRadar(calcularValores(l, CONFIG_PADRAO, antes), CONFIG_PADRAO);
+  // 1ª praça 60.000 + 5% + 850 = 63.850 -> 8,8% abaixo, mesmo com a 2ª barata já marcada
+  it("1ª praça é medida pelo preço da 1ª, não da 2ª", () => {
+    expect(entraAntes(base)).toBe(false);
+    expect(entraAntes({ ...base, lanceMinimo1a: 45000 })).toBe(true);
+  });
+  it("1ª praça sem nenhum preço entra (não dá para medir)", () =>
+    expect(entraAntes({ ...base, lanceMinimo1a: null, avaliacao: null })).toBe(true));
   // FIPE 70.000: lance 45.000 + 5% + 850 = 48.100 -> 31,3% abaixo da FIPE
   it("1ª praça sozinha com 30% ou mais abaixo da FIPE entra", () => expect(entra(so1a(45000))).toBe(true));
   // lance 50.000 + 5% + 850 = 53.350 -> 23,8% abaixo
@@ -60,31 +74,27 @@ describe("quais lotes entram no radar", () => {
   it("o corte da 1ª praça segue a configuração", () => {
     const l = so1a(50000);
     const cfg = { ...CONFIG_PADRAO, desconto1aPracaPct: 20 };
-    expect(entraNoRadar(l, calcularValores(l, cfg, agora), cfg)).toBe(true);
+    expect(entraNoRadar(calcularValores(l, cfg, agora), cfg)).toBe(true);
   });
   it("encerrado não entra", () =>
-    expect(entraNoRadar(base, calcularValores(base, CONFIG_PADRAO, new Date("2027-03-01")), CONFIG_PADRAO)).toBe(false));
+    expect(entraNoRadar(calcularValores(base, CONFIG_PADRAO, new Date("2027-03-01")), CONFIG_PADRAO)).toBe(false));
 });
 
-describe("data do preço analisado", () => {
-  it("em 1ª praça com 2ª marcada, preço e data são os da 2ª", () => {
-    const v = calcularValores(base, CONFIG_PADRAO, new Date("2026-12-01"));
-    expect(v.praca).toBe("1a");
-    expect(v.lanceBase).toBe(36000);
-    expect(precoDa2aPraca(v)).toBe(true);
-    expect(dataDoPreco(base, v)).toEqual(base.data2aPraca);
-    expect(v.lanceMinimoVigente).toBe(60000);
-  });
-  it("em 2ª praça, a data é a da 2ª", () => {
-    const v = calcularValores(base, CONFIG_PADRAO, agora);
-    expect(precoDa2aPraca(v)).toBe(false);
-    expect(dataDoPreco(base, v)).toEqual(base.data2aPraca);
-  });
-  it("só 1ª praça, a data é a da 1ª", () => {
-    const l = { ...base, data2aPraca: null, lanceMinimo2a: null };
-    const v = calcularValores(l, CONFIG_PADRAO, new Date("2026-12-01"));
-    expect(precoDa2aPraca(v)).toBe(false);
-    expect(dataDoPreco(l, v)).toEqual(l.data1aPraca);
+describe("preço e data da praça em que o carro está", () => {
+  const em = (l: LoteRaioX, d: string) => {
+    const v = calcularValores(l, CONFIG_PADRAO, new Date(d));
+    return [v.lanceBase, v.origemLance, dataDoPreco(l, v)];
+  };
+  it("antes da 1ª, tudo da 1ª, mesmo com a 2ª marcada", () =>
+    expect(em(base, "2026-12-01")).toEqual([60000, "lance mínimo da 1ª praça", base.data1aPraca]));
+  it("depois da 1ª, tudo da 2ª", () =>
+    expect(em(base, "2026-12-11")).toEqual([36000, "lance mínimo da 2ª praça", base.data2aPraca]));
+  it("1ª sem mínimo usa a avaliação, nunca o preço da 2ª", () =>
+    expect(em({ ...base, lanceMinimo1a: null, avaliacao: 62000 }, "2026-12-01")[0]).toBe(62000));
+  it("não acusa preço vil da 2ª enquanto está na 1ª", () => {
+    const ids = (d: string) => raioX({ ...base, lanceMinimo2a: 20000 }, procOk, CONFIG_PADRAO, new Date(d)).riscos.map((r) => r.id);
+    expect(ids("2026-12-01")).not.toContain("preco-vil");
+    expect(ids("2026-12-11")).toContain("preco-vil");
   });
 });
 

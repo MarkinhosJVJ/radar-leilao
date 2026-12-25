@@ -6,49 +6,48 @@ import type { Config, Custo, LoteRaioX, Praca, Risco, Teto, Valores } from "./ti
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-/** Em que praça o leilão está agora. */
+/**
+ * O edital mostra que a 1ª praça já passou? Serve para sites que apagam a data da 1ª quando ela termina.
+ * Vale a última data do trecho da 1ª ("início dia 11/11, encerramento dia 13/11"), antes de falar da 2ª.
+ */
+function editalMostra1aPassada(texto: string, agora: Date): boolean {
+  const m = /(?:\b1\s*[ªaºo°]\.?|\bprimeir[ao])\s*(?:pra[çc]a|leil[ãa]o|hasta|preg[ãa]o)([\s\S]{0,220})/gi;
+  for (const [, resto] of texto.matchAll(m)) {
+    const trecho = resto.split(/\b2\s*[ªaºo°]|\bsegund[ao]/i)[0];
+    const datas = [...trecho.matchAll(/(\d{2})\/(\d{2})\/(20\d{2})/g)].map((d) => new Date(`${d[3]}-${d[2]}-${d[1]}T23:59:59-03:00`).getTime()).filter(Number.isFinite);
+    if (datas.length) return Math.max(...datas) < agora.getTime();
+  }
+  return false;
+}
+
+/** Em que praça o leilão está agora. Só é 2ª quando há prova de que a 1ª já passou. */
 export function pracaAtual(lote: LoteRaioX, agora: Date): Praca {
   const d1 = lote.data1aPraca?.getTime();
   const d2 = lote.data2aPraca?.getTime();
   const t = agora.getTime();
   if (d2 && t > d2) return "encerrado";
   if (d1 && t <= d1) return "1a";
-  if (d2) return "2a";
-  if (d1) return t > d1 ? "encerrado" : "1a";
+  if (d2) return d1 || foraDoJudicial(lote.tipo) || editalMostra1aPassada([lote.textoEdital, lote.descricao].filter(Boolean).join("\n"), agora) ? "2a" : "unica";
+  if (d1) return "encerrado";
   return "indefinida";
 }
 
 /**
- * O lote entra no radar? Foco é a 2ª praça:
+ * O lote entra no radar?
  * - 2ª praça ou praça única: sempre;
- * - 1ª praça: com desconto sobre a FIPE de pelo menos `desconto1aPracaPct`. Se a 2ª praça já
- *   tem lance mínimo, o desconto é medido sobre ele (é o preço que vai valer de verdade);
- * - 1ª praça sem FIPE, ou com a 2ª marcada mas sem preço: entra (não dá para medir, então não
- *   descarta: pode ser uma ótima oportunidade);
+ * - 1ª praça: só com desconto sobre a FIPE de pelo menos `desconto1aPracaPct`, medido no preço da 1ª;
+ * - 1ª praça sem FIPE ou sem preço: entra (não dá para medir, então não descarta);
  * - encerrado: não. Sem datas (importado à mão, incompleto): sim, para você completar.
  */
-export function entraNoRadar(lote: LoteRaioX, v: Valores, cfg: Config): boolean {
+export function entraNoRadar(v: Pick<Valores, "praca" | "descontoFipePct">, cfg: Config): boolean {
   if (v.praca === "encerrado") return false;
-  if (v.praca !== "1a") return true;
-  if (lote.data2aPraca && !lote.lanceMinimo2a) return true;
-  if (v.descontoFipePct == null) return true;
+  if (v.praca !== "1a" || v.descontoFipePct == null) return true;
   return v.descontoFipePct >= cfg.desconto1aPracaPct;
 }
 
-/** Em 1ª praça, o preço analisado é o mínimo da 2ª praça (a 1ª ainda vai acontecer, sem desconto). */
-export function precoDa2aPraca(v: Pick<Valores, "praca" | "origemLance">): boolean {
-  return v.praca === "1a" && v.origemLance === "lance mínimo da 2ª praça";
-}
-
-/** Data do leilão em que vale o preço analisado. */
-export function dataDoPreco(
-  lote: Pick<LoteRaioX, "data1aPraca" | "data2aPraca">,
-  v: Pick<Valores, "praca" | "origemLance"> & Partial<Pick<Valores, "lanceBase" | "lanceMinimoVigente">>,
-): Date | null {
-  if (precoDa2aPraca(v)) return lote.data2aPraca ?? null;
-  // Um lance menor que o mínimo da 1ª praça só pode ser dado na 2ª.
-  if (v.praca === "1a" && lote.data2aPraca && v.lanceBase != null && v.lanceMinimoVigente != null && v.lanceBase < v.lanceMinimoVigente) return lote.data2aPraca;
-  return (v.praca === "1a" ? lote.data1aPraca : lote.data2aPraca) ?? null;
+/** Data do leilão da praça em que o carro está. */
+export function dataDoPreco(lote: Pick<LoteRaioX, "data1aPraca" | "data2aPraca">, v: Pick<Valores, "praca">): Date | null {
+  return (v.praca === "1a" ? lote.data1aPraca : (lote.data2aPraca ?? lote.data1aPraca)) ?? null;
 }
 
 /** Lê no texto se os débitos do veículo ficam com quem arremata (null = o texto não diz). */
@@ -82,12 +81,9 @@ export function calcularValores(lote: LoteRaioX, cfg: Config, agora = new Date()
   } else if (lote.lanceAtual && lote.lanceAtual >= (lanceMinimoVigente ?? 0)) {
     lanceBase = lote.lanceAtual;
     origemLance = "lance atual";
-  } else if (lote.lanceMinimo2a) {
-    lanceBase = lote.lanceMinimo2a;
-    origemLance = "lance mínimo da 2ª praça";
   } else if (lanceMinimoVigente) {
     lanceBase = lanceMinimoVigente;
-    origemLance = "lance mínimo vigente";
+    origemLance = praca === "1a" ? "lance mínimo da 1ª praça" : praca === "2a" ? "lance mínimo da 2ª praça" : "lance mínimo";
   }
 
   const direta = lote.tipo === "direta";

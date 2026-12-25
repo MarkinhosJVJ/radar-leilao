@@ -19,7 +19,7 @@ export type Config = {
   /** Desconto mínimo sobre a FIPE para recomendar (%). */
   descontoMinimoPct: number;
   /**
-   * Lote só em 1ª praça (sem 2ª marcada) e com FIPE aparece no radar com pelo menos este desconto
+   * Lote em 1ª praça e com FIPE aparece no radar com pelo menos este desconto
    * sobre a FIPE, já com custos (%). 2ª praça e praça única aparecem sempre.
    */
   desconto1aPracaPct: number;
@@ -135,7 +135,8 @@ export type Custo = {
   chave?: "comissao" | "remocao" | "consertos" | "debitos";
 };
 
-export type Praca = "1a" | "2a" | "encerrado" | "indefinida";
+/** "unica": praça única, ou o leiloeiro não mostra se já houve uma 1ª. */
+export type Praca = "1a" | "2a" | "unica" | "encerrado" | "indefinida";
 
 export type Valores = {
   /** Banco/frota e venda direta: até quanto pagar para o custo total caber no limite (null no judicial ou sem FIPE). */

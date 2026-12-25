@@ -15,7 +15,7 @@ const horaLocal = (d: Date) => Number(d.toLocaleString("en-US", { timeZone: "Ame
  * O que avisar agora:
  * - favorito que fecha em menos de 1 hora (a qualquer hora) ou em menos de 24 horas (das 8h às 21h);
  * - favorito cujo lance passou do seu limite;
- * - carros novos com selo verde, juntos num aviso só (das 8h às 21h).
+ * - carros novos com selo verde, ou que ficaram verdes ao passar para a 2ª praça, juntos num aviso só (das 8h às 21h).
  */
 export function avisosDeAgora(itens: LoteComRaioX[], jaMandados: Set<string>, agora = new Date()): Aviso[] {
   const h = horaLocal(agora);
@@ -49,8 +49,11 @@ export function avisosDeAgora(itens: LoteComRaioX[], jaMandados: Set<string>, ag
         out.push({ chaves: [passou], titulo: `Passou do seu limite: ${nome}`, texto: `O lance está em ${brl(lote.lanceAtual)}.${limite}`, url });
     }
 
-    const novo = `novo:${lote.id}:${lote.criadoEm.getTime()}`;
-    if (i.novo && raiox.veredito === "recomendado" && deDia && !jaMandados.has(novo)) novos.push({ chave: novo, i });
+    // Na 1ª praça o preço costuma ser cheio: o carro só vira oportunidade quando passa para a 2ª.
+    const d1 = lote.data1aPraca?.getTime();
+    const virou = raiox.valores.praca === "2a" && d1 != null && agora.getTime() - d1 <= 48 * HORA;
+    const novo = virou ? `segunda:${lote.id}:${d1}` : `novo:${lote.id}:${lote.criadoEm.getTime()}`;
+    if ((i.novo || virou) && raiox.veredito === "recomendado" && deDia && !jaMandados.has(novo)) novos.push({ chave: novo, i });
   }
 
   if (novos.length) {
@@ -58,7 +61,7 @@ export function avisosDeAgora(itens: LoteComRaioX[], jaMandados: Set<string>, ag
     const unico = novos.length === 1;
     out.push({
       chaves: novos.map((x) => x.chave),
-      titulo: unico ? `Carro novo recomendado: ${nomes[0]}` : `${novos.length} carros novos recomendados`,
+      titulo: unico ? `Carro recomendado: ${nomes[0]}` : `${novos.length} carros recomendados`,
       texto: unico ? resumo(novos[0].i) : `${nomes.slice(0, 3).join(", ")}${nomes.length > 3 ? ` e mais ${nomes.length - 3}` : ""}.`,
       url: unico ? `/lote/${novos[0].i.lote.id}` : "/",
     });

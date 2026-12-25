@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { LoteComRaioX } from "@/lib/dados";
 import { diaSP, horaSP, rotuloDia } from "@/lib/filtros-url";
 import { brl } from "@/lib/formato";
-import { dataDoPreco, precoDa2aPraca, type Risco } from "@/lib/raiox";
+import { dataDoPreco, type Risco } from "@/lib/raiox";
 import { foraDoJudicial } from "@/lib/raiox/canais";
 import { fotosDoCarro, tituloLimpo } from "@/lib/titulo";
 import { BotaoFavorito } from "./BotaoFavorito";
@@ -21,12 +21,11 @@ export function CardLote({ item, descontoMinimo, prioridade }: { item: LoteComRa
   const { valores: v, teto } = raiox;
   const direta = lote.tipo === "direta";
   const extra = foraDoJudicial(lote.tipo);
-  const de2a = precoDa2aPraca(v);
   const nome = tituloLimpo(lote);
   const ver = VEREDITO[raiox.veredito];
   const motivos = motivosPrincipais(raiox.riscos, 2);
   const local = [lote.cidade, lote.uf && lote.uf !== "?" ? lote.uf : null].filter(Boolean).join(", ") || "Cidade não informada";
-  const rotuloLance = v.origemLance === "lance atual" ? "Lance atual" : v.origemLance === "seu lance pretendido" ? "Seu lance" : direta ? "Oferta no site" : extra ? "Lance inicial" : de2a || v.praca === "2a" ? "Mínimo da 2ª praça" : "Lance mínimo";
+  const rotuloLance = v.origemLance === "lance atual" ? "Lance atual" : v.origemLance === "seu lance pretendido" ? "Seu lance" : direta ? "Oferta no site" : extra ? "Lance inicial" : v.praca === "1a" ? "Mínimo da 1ª praça" : v.praca === "2a" ? "Mínimo da 2ª praça" : "Lance mínimo";
 
   return (
     <article className="cartao group relative flex flex-col overflow-hidden focus-within:border-marca hover:border-slate-400">

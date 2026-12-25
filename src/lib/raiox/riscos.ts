@@ -455,11 +455,11 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       nivel: "medio",
       titulo: "Lance mínimo não informado",
       curto: "custo não calculado",
-      detalhe: extra ? "O site não informou o lance inicial." : "Informe o lance mínimo da 2ª praça para calcular o custo.",
+      detalhe: extra ? "O site não informou o lance inicial." : `Informe o lance mínimo${v.praca === "1a" ? " da 1ª praça" : v.praca === "2a" ? " da 2ª praça" : ""} para calcular o custo.`,
       fonte: "valores",
     });
   }
-  if (!extra && lote.avaliacao && lote.lanceMinimo2a && lote.lanceMinimo2a < lote.avaliacao * 0.5) {
+  if (!extra && v.praca !== "1a" && lote.avaliacao && lote.lanceMinimo2a && lote.lanceMinimo2a < lote.avaliacao * 0.5) {
     out.push({
       id: "preco-vil",
       nivel: "medio",
@@ -477,7 +477,7 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       nivel: "info",
       titulo: direta ? "Oferta encerrada" : "Leilão encerrado",
       curto: "já passou",
-      detalhe: direta ? "O prazo de ofertas já passou." : extra ? "A data do leilão já passou." : "A data da 2ª praça já passou.",
+      detalhe: direta ? "O prazo de ofertas já passou." : extra ? "A data do leilão já passou." : "A data do leilão já passou.",
       fonte: "valores",
     });
   } else if (v.praca === "1a") {
@@ -485,8 +485,8 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       id: "primeira-praca",
       nivel: "info",
       titulo: "Ainda em 1ª praça",
-      curto: "na 2ª praça o mínimo cai",
-      detalhe: "Se não houver lance na 1ª, o carro volta na 2ª praça com lance mínimo menor.",
+      curto: "se ninguém der lance, vai para a 2ª",
+      detalhe: `Preço e data mostrados são os da 1ª praça. Se ninguém der lance, o carro volta na 2ª${lote.data2aPraca ? `, em ${lote.data2aPraca.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}` : ""}${lote.lanceMinimo2a ? `, com mínimo de ${lote.lanceMinimo2a.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 })}` : ", com lance mínimo menor"}. Aí o Radar passa a usar os dados da 2ª.`,
       fonte: "valores",
     });
   }

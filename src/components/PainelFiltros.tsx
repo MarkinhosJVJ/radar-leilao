@@ -8,7 +8,7 @@ import { VEREDITO } from "./Veredito";
 const PRACAS = [
   { valor: "radar", rotulo: "Radar", dica: "2ª praça, praça única, 1ª com bom desconto ou sem FIPE" },
   { valor: "abertos", rotulo: "Todos abertos", dica: "Todos os lotes que ainda não encerraram" },
-  { valor: "2a", rotulo: "Só 2ª praça", dica: "Só lotes já na 2ª praça" },
+  { valor: "2a", rotulo: "Só 2ª praça", dica: "Só os que já passaram pela 1ª praça" },
   { valor: "todos", rotulo: "Inclui encerrados", dica: "Todos, inclusive os já encerrados" },
 ];
 

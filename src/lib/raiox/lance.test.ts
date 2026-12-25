@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONFIG_PADRAO, dataDoPreco, raioX, type LoteRaioX } from "./index";
+import { CONFIG_PADRAO, raioX, type LoteRaioX } from "./index";
 import { lanceParaRevender, lerReais, seArrematarPor } from "./lance";
 
 const agora = new Date("2026-12-20T12:00:00");
@@ -56,15 +56,6 @@ describe("lance máximo", () => {
     expect(r.valores.revenda!.lucro).toBe(55000 - r.valores.custoTotal!);
     // O conserto orçado entra no "com tudo".
     expect(r.valores.custoTotal).toBe(padrao.valores.custoTotal! + 6000);
-  });
-  it("lance menor que o mínimo da 1ª praça vai para a data da 2ª", () => {
-    const datas = { data1aPraca: new Date("2027-01-02T14:00:00"), lanceMinimo1a: 60000 };
-    const data = (lancePretendido: number) => {
-      const l = { ...judicial, ...datas, ajustes: { lancePretendido } };
-      return dataDoPreco(l, rx(l).valores);
-    };
-    expect(data(40000)).toEqual(judicial.data2aPraca);
-    expect(data(61000)).toEqual(datas.data1aPraca);
   });
   it("sem FIPE não inventa limite, mas aceita a venda que você estimou", () => {
     expect(rx({ fipeValor: null }).teto).toMatchObject({ revenda: null, uso: null });

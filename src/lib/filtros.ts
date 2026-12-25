@@ -16,7 +16,7 @@ export type LoteComRaioX = {
 /** Data do próximo leilão do lote (a praça que está aberta), ou null se já encerrou ou não tem data. */
 export function proximoLeilao(i: LoteComRaioX): Date | null {
   const p = i.raiox.valores.praca;
-  return (p === "1a" ? i.lote.data1aPraca : p === "2a" ? i.lote.data2aPraca : null) ?? null;
+  return (p === "1a" ? i.lote.data1aPraca : p === "2a" || p === "unica" ? i.lote.data2aPraca : null) ?? null;
 }
 const diaDe = (i: LoteComRaioX) => {
   const d = proximoLeilao(i);
@@ -47,7 +47,7 @@ export function aplicarFiltros(todos: LoteComRaioX[], f: Filtros, cfg: Config, i
   if (f.leiloeiro?.length && ignorar !== "leiloeiro") itens = itens.filter((i) => f.leiloeiro!.includes(leiloeiroDe(i)));
   if (f.cidade?.length && ignorar !== "cidade") itens = itens.filter((i) => f.cidade!.includes(cidadeDe(i)));
   if (f.dia?.length && ignorar !== "dia") itens = itens.filter((i) => f.dia!.includes(diaDe(i) ?? ""));
-  if (f.praca === "radar") itens = itens.filter((i) => entraNoRadar(i.lote, i.raiox.valores, cfg));
+  if (f.praca === "radar") itens = itens.filter((i) => entraNoRadar(i.raiox.valores, cfg));
   else if (f.praca === "2a") itens = itens.filter((i) => i.raiox.valores.praca === "2a");
   else if (f.praca === "abertos") itens = itens.filter((i) => i.raiox.valores.praca !== "encerrado");
   const precoMax = Number(f.precoMax);

@@ -4,7 +4,7 @@ import type { Config, LoteRaioX, ProcessoRaioX, RaioX, Risco, Veredito } from ".
 import { calcularTeto, calcularValores } from "./valores";
 
 export * from "./tipos";
-export { calcularValores, dataDoPreco, entraNoRadar, precoDa2aPraca } from "./valores";
+export { calcularValores, dataDoPreco, entraNoRadar } from "./valores";
 
 const PESO: Record<Risco["nivel"], number> = { critico: 0, alto: 1, medio: 2, info: 3 };
 
