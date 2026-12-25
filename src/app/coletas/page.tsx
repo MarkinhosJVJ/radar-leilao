@@ -4,7 +4,7 @@ import { chaveDeEnvio, exigirSessao } from "@/lib/seguranca/sessao";
 import { buscarAgora } from "@/app/acoes";
 import { AtualizaSozinho } from "@/components/AtualizaSozinho";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
-import { contarLotesPorFonte, ultimasColetas, varreduraEmAndamento } from "@/lib/coleta";
+import { contarLotesPorFonte, ultimaPorFonte, ultimasColetas, varreduraEmAndamento } from "@/lib/coleta";
 import { FavoritoVip } from "@/components/FavoritoVip";
 import { CONECTORES } from "@/lib/fontes/coleta";
 import { VIP } from "@/lib/fontes/vip";
@@ -39,8 +39,7 @@ export const metadata: Metadata = { title: "Buscas" };
 export default async function Coletas({ searchParams }: PageProps<"/coletas">) {
   await exigirSessao();
   const sp = await searchParams;
-  const historico = await ultimasColetas(60);
-  const porFonte = await contarLotesPorFonte();
+  const [historico, porFonte, ultimas] = await Promise.all([ultimasColetas(40), contarLotesPorFonte(), ultimaPorFonte()]);
   const rodando = varreduraEmAndamento() || historico.some((c) => c.status === "rodando");
   const intervalo = Number(process.env.COLETA_INTERVALO_HORAS) || 6;
 
@@ -66,7 +65,7 @@ export default async function Coletas({ searchParams }: PageProps<"/coletas">) {
         <h2 id="fontes" className="font-titulo text-xl font-bold">Carros abertos por fonte</h2>
         <ul className="mt-2 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
           {CONECTORES.map((c) => {
-            const u = historico.find((h) => h.fonte === c.slug);
+            const u = ultimas.find((h) => h.fonte === c.slug);
             const st = u ? STATUS[u.status as keyof typeof STATUS] ?? STATUS.erro : null;
             return (
               <li key={c.slug} className="flex items-center gap-3 border-t border-slate-200 py-2.5">

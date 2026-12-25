@@ -389,7 +389,8 @@ async function completarFipe(db: DB, limite: number, fim: number, log: (s: strin
         or(isNull(lotes.fipeTentadaEm), lt(lotes.fipeTentadaEm, ontem)),
       ),
     )
-    .orderBy(sql`${lotes.fipeValor} is not null`, desc(lotes.criadoEm))
+    // Primeiro os que não têm FIPE; em cada grupo, o leilão que acontece antes.
+    .orderBy(sql`${lotes.fipeValor} is not null`, sql`coalesce(${lotes.data2aPraca}, ${lotes.data1aPraca}) asc nulls last`, desc(lotes.criadoEm))
     .limit(80);
   let achados = 0;
   for (const l of pendentes) {
@@ -413,7 +414,11 @@ async function completarFipe(db: DB, limite: number, fim: number, log: (s: strin
                 // Ano descoberto pelo chassi: guarda no lote.
                 ...(!l.anoModelo && v.anoModelo < 3000 ? { anoModelo: v.anoModelo } : {}),
               }
-            : { fipeTentadaEm: new Date() },
+            : {
+                fipeTentadaEm: new Date(),
+                // O valor que o sistema tinha achado não se confirma mais: melhor sem FIPE do que com a de outro carro.
+                ...(l.fipeAuto ? { fipeValor: null, fipeMinimo: null, fipeMaximo: null, fipeCodigo: null, fipeModelo: null, fipeReferencia: null, fipeAuto: false } : {}),
+              },
         )
         .where(eq(lotes.id, l.id));
       if (v) achados++;
@@ -483,6 +488,12 @@ async function completarProcessos(db: DB, limite: number, fim: number, log: (s: 
 export async function ultimasColetas(limite = 40) {
   const db = await getDb();
   return db.select().from(coletas).orderBy(desc(coletas.inicio)).limit(limite);
+}
+
+/** A busca mais recente de cada fonte. */
+export async function ultimaPorFonte() {
+  const db = await getDb();
+  return db.selectDistinctOn([coletas.fonte]).from(coletas).orderBy(coletas.fonte, desc(coletas.inicio));
 }
 
 export async function contarLotesPorFonte() {
