@@ -78,7 +78,7 @@ export function FipePicker({ loteId, marcaLote, modeloLote, anoLote }: { loteId:
 
   if (erro)
     return (
-      <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+      <p className="rounded-md bg-alerta-claro p-3 text-sm">
         {erro}. Informe o valor da FIPE à mão em &quot;Editar dados do lote&quot;.
       </p>
     );

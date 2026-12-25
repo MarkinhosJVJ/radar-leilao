@@ -56,10 +56,15 @@ export function lerPaginaProcesso(html: string, numero: string): Omit<ResultadoE
   if (/Não existem informações disponíveis para os parâmetros informados/i.test(html)) {
     return { numero, status: "nao_encontrado", partes: [] };
   }
-  if (/segredo de justi[çc]a/i.test(html) && !$("#classeProcesso").length) {
+  // Incidente (cumprimento de sentença, precatória...): a página não tem #numeroProcesso nem #classeProcesso;
+  // a classe e o número vêm juntos no título, "Cumprimento de sentença (0000555-81.2019.8.26.0315)".
+  const tituloIncidente = limpa($(".unj-larger").first().text());
+  const incidente = !$("#numeroProcesso").length && extrairNumeroCNJ(tituloIncidente) === numero && $("#varaProcesso, #foroProcesso").length > 0;
+  // A janela de senha de toda página cita "segredo de justiça": só vale quando não há dados do processo.
+  if (/segredo de justi[çc]a/i.test(html) && !$("#classeProcesso").length && !incidente) {
     return { numero, status: "segredo", partes: [] };
   }
-  if (!$("#numeroProcesso").length) {
+  if (!$("#numeroProcesso").length && !incidente) {
     // Busca devolveu lista (vários processos) ou página inesperada.
     if (/eproc/i.test(html) && /migrad|tramita/i.test(html)) return { numero, status: "eproc", partes: [] };
     return { numero, status: "nao_encontrado", partes: [] };
@@ -84,7 +89,7 @@ export function lerPaginaProcesso(html: string, numero: string): Omit<ResultadoE
     status: "ok",
     codigoEsaj: codigo,
     urlEsaj: codigo ? `${BASE}/show.do?processo.codigo=${codigo}` : undefined,
-    classe: txt("classeProcesso"),
+    classe: txt("classeProcesso") ?? (incidente ? limpa(tituloIncidente.replace(/\(.*$/, "")) || undefined : undefined),
     assunto: txt("assuntoProcesso"),
     foro: txt("foroProcesso"),
     vara: txt("varaProcesso"),
@@ -94,6 +99,17 @@ export function lerPaginaProcesso(html: string, numero: string): Omit<ResultadoE
     situacao: tags.join(", ") || undefined,
     partes,
   };
+}
+
+/**
+ * O e-SAJ marca como "Cancelado" o processo que foi para o eproc (o sistema novo do TJSP).
+ * O processo segue vivo lá; aqui só não aparece mais nada depois da mudança.
+ */
+export function situacaoReal(situacao: string | undefined, movimentacoes: Movimentacao[]): string | undefined {
+  const m = movimentacoes.find((x) => /migra[çc][ãa]o para outro sistema/i.test(`${x.titulo} ${x.texto ?? ""}`));
+  if (!m) return situacao;
+  const resto = (situacao ?? "").split(", ").filter((t) => t && !/^cancelad/i.test(t));
+  return [`Migrado para o eproc em ${m.data}`, ...resto].join(", ");
 }
 
 /** Lê o HTML de carregarMovimentacoesAjax.do. Devolve as linhas e o cursor da próxima página. */
@@ -157,7 +173,7 @@ export async function consultarProcesso(numeroBruto: string, paginas = 12): Prom
       if (!pag.cursor || pag.cursor === cursor || !pag.movimentacoes.length) break;
       cursor = pag.cursor;
     }
-    return { ...dados, movimentacoes };
+    return { ...dados, situacao: situacaoReal(dados.situacao, movimentacoes), movimentacoes };
   } catch (e) {
     return { numero, status: "erro", partes: [], movimentacoes: [], erro: (e as Error).message };
   }

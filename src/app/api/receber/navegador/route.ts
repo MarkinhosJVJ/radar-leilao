@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { receberDoNavegador } from "@/lib/coleta";
 import type { LoteColetado } from "@/lib/fontes/coleta";
+import { chaveDeEnvioValida } from "@/lib/seguranca/sessao";
 import { fonteDoSite, lerItemDetalhes, urlDeItem, type ItemRecebido } from "@/lib/fontes/navegador";
 
 export const maxDuration = 120;
@@ -43,12 +44,13 @@ export async function POST(req: Request) {
   const host = new URL(origem).hostname;
   const fonte = fonteDoSite(host)!;
 
-  let corpo: { itens?: Partial<ItemRecebido>[] };
+  let corpo: { chave?: unknown; itens?: Partial<ItemRecebido>[] };
   try {
     corpo = JSON.parse(await req.text());
   } catch {
     return Response.json({ mensagem: "Envio inválido." }, { status: 400, headers: h });
   }
+  if (!(await chaveDeEnvioValida(corpo.chave))) return Response.json({ mensagem: "Chave de envio inválida. Pegue o botão de novo em Coletas." }, { status: 401, headers: h });
   const recebidos = (corpo.itens ?? []).slice(0, MAX_ITENS);
   if (!recebidos.length) return Response.json({ mensagem: "Nenhum lote recebido." }, { status: 400, headers: h });
 

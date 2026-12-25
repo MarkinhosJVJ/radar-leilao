@@ -37,7 +37,7 @@ export function raioX(
     resumo = `Veículo apresenta riscos relevantes ao arrematante: ${criticos
       .map((r) => r.titulo.toLowerCase())
       .join("; ")}.`;
-  } else if (altos.length || medios.some((r) => ["sem-fipe", "sem-lance", "desconto-baixo", "so-uso"].includes(r.id))) {
+  } else if (altos.length || medios.some((r) => ["sem-fipe", "sem-lance", "desconto-baixo", "so-uso", "versao-decide"].includes(r.id))) {
     veredito = "atencao";
     const motivos = [...altos, ...medios].slice(0, 3).map((r) => r.titulo.toLowerCase());
     resumo = `Pode valer a pena, mas confira antes: ${motivos.join("; ")}.`;

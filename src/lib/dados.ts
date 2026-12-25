@@ -1,6 +1,7 @@
 import "server-only";
 import { conferenciaAutomatica } from "@/lib/raiox/conferencia";
 import { and, desc, eq } from "drizzle-orm";
+import { cache } from "react";
 import { getDb } from "@/lib/db";
 import {
   conferencias,
@@ -66,7 +67,8 @@ export async function listarLotes(f: Filtros = {}): Promise<LoteComRaioX[]> {
   return ordenar(aplicarFiltros(itens, f, cfg), f.ordem);
 }
 
-export async function obterLote(id: number) {
+/** Uma leitura por página, mesmo usada no título e no corpo. */
+export const obterLote = cache(async (id: number) => {
   const db = await getDb();
   const [r] = await db
     .select({ lote: lotes, leiloeiro: leiloeiros, processo: processos, conferencia: conferencias })
@@ -81,7 +83,7 @@ export async function obterLote(id: number) {
   const rx = raioX(r.lote, proc, cfg);
   const auto = conferenciaAutomatica({ lote: r.lote, raiox: rx, processo: proc, leiloeiro: r.leiloeiro, cfg });
   return { ...r, cfg, raiox: rx, auto };
-}
+});
 
 export async function listarLeiloeiros() {
   const db = await getDb();

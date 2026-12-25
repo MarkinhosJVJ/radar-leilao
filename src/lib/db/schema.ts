@@ -103,6 +103,9 @@ export const lotes = pgTable(
     fipeValor: numeric("fipe_valor", { mode: "number" }),
     fipeReferencia: text("fipe_referencia"),
     fipeModelo: text("fipe_modelo"),
+    /** Faixa das versões possíveis, quando o lote não diz a versão exata. */
+    fipeMinimo: numeric("fipe_minimo", { mode: "number" }),
+    fipeMaximo: numeric("fipe_maximo", { mode: "number" }),
     /** true = FIPE encontrada sozinha pelo sistema (vale conferir o modelo). */
     fipeAuto: boolean("fipe_auto").notNull().default(false),
     /** Última tentativa automática de achar a FIPE (para não insistir toda hora). */
@@ -199,6 +202,52 @@ export const fipeCache = pgTable("fipe_cache", {
   chave: text("chave").primaryKey(),
   dados: jsonb("dados").notNull(),
   atualizadoEm: timestamp("atualizado_em").notNull().defaultNow(),
+});
+
+/** Aparelhos que entram com o rosto ou a digital. Só a chave pública fica aqui; o rosto nunca sai do aparelho. */
+export const passkeys = pgTable("passkeys", {
+  id: text("id").primaryKey(),
+  chavePublica: text("chave_publica").notNull(),
+  contador: integer("contador").notNull().default(0),
+  transportes: jsonb("transportes").$type<string[]>().notNull().default([]),
+  nome: text("nome").notNull(),
+  criadoEm: timestamp("criado_em").notNull().defaultNow(),
+  usadoEm: timestamp("usado_em"),
+});
+
+/** Sessões abertas. Guarda só o hash do código que está no cookie. */
+export const sessoes = pgTable("sessoes", {
+  hash: text("hash").primaryKey(),
+  passkeyId: text("passkey_id")
+    .notNull()
+    .references(() => passkeys.id, { onDelete: "cascade" }),
+  criadaEm: timestamp("criada_em").notNull().defaultNow(),
+  expiraEm: timestamp("expira_em").notNull(),
+});
+
+/** Links de uso único para cadastrar um aparelho. Guarda só o hash. */
+export const convites = pgTable("convites", {
+  hash: text("hash").primaryKey(),
+  criadoEm: timestamp("criado_em").notNull().defaultNow(),
+  expiraEm: timestamp("expira_em").notNull(),
+  usadoEm: timestamp("usado_em"),
+});
+
+/** Desafios em aberto do cadastro ou da entrada (valem poucos minutos, uma vez só). */
+export const desafios = pgTable("desafios", {
+  hash: text("hash").primaryKey(),
+  desafio: text("desafio").notNull(),
+  /** cadastro | entrada */
+  tipo: text("tipo").notNull(),
+  conviteHash: text("convite_hash"),
+  expiraEm: timestamp("expira_em").notNull(),
+});
+
+/** Segredos que o próprio sistema cria (ex.: a chave de quem envia carros pelo navegador). */
+export const segredos = pgTable("segredos", {
+  nome: text("nome").primaryKey(),
+  valor: text("valor").notNull(),
+  criadoEm: timestamp("criado_em").notNull().defaultNow(),
 });
 
 export type Lote = typeof lotes.$inferSelect;

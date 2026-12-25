@@ -1,13 +1,19 @@
+import type { Metadata } from "next";
 import { motivosPrincipais } from "@/components/CardLote";
+import { BotaoExcluir } from "@/components/BotaoExcluir";
+import { Galeria } from "@/components/Galeria";
+import { Icone } from "@/components/Icone";
+import { Regua } from "@/components/Regua";
+import { fotosDoCarro, tituloLimpo } from "@/lib/titulo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
+import { exigirSessao, sessaoAtual } from "@/lib/seguranca/sessao";
 import { apagarLote, atualizarProcessoDoLote, salvarAjustes, salvarDadosLote } from "@/app/acoes";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { BotaoFavorito } from "@/components/BotaoFavorito";
 import { Checklist } from "@/components/Checklist";
 import { FipePicker } from "@/components/FipePicker";
-import { COR_NIVEL, ROTULO_NIVEL, Veredito } from "@/components/Veredito";
+import { COR_NIVEL, ROTULO_NIVEL, TEXTO_NIVEL, Veredito } from "@/components/Veredito";
 import { obterLote } from "@/lib/dados";
 import { ABA_EXTRA } from "@/lib/filtros-url";
 import { brl, dataBR, paraInputData, pct } from "@/lib/formato";
@@ -16,8 +22,15 @@ import { CHECKLIST, CHECKLIST_EXTRA } from "@/lib/raiox/conferencia";
 
 const PRACA = { "1a": "1ª praça", "2a": "2ª praça", encerrado: "Encerrado", indefinida: "Não informada" } as const;
 
+export async function generateMetadata({ params }: PageProps<"/lote/[id]">): Promise<Metadata> {
+  const id = Number((await params).id);
+  if (!Number.isInteger(id) || !(await sessaoAtual())) return {};
+  const r = await obterLote(id);
+  return r ? { title: tituloLimpo(r.lote) } : {};
+}
+
 export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
-  await connection();
+  await exigirSessao();
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
   const r = await obterLote(id);
@@ -30,82 +43,70 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
   const de2a = precoDa2aPraca(v);
   const encerra = dataDoPreco(lote, v);
   const extra = lote.tipo === "extrajudicial";
+  const nome = tituloLimpo(lote);
 
   return (
     <div className="space-y-6">
-      <Link href={extra ? ABA_EXTRA : "/"} className="text-sm text-slate-600 hover:underline">
-        ← Voltar {extra ? "para Banco e frota" : "ao radar"}
+      <Link href={extra ? ABA_EXTRA : "/"} className="inline-flex min-h-11 items-center gap-1 font-semibold text-marca">
+        <Icone nome="voltar" /> {extra ? "Banco e frota" : "Judicial"}
       </Link>
 
-      {/* Cabeçalho no estilo do card */}
       <section className="cartao grid overflow-hidden md:grid-cols-[1.1fr_1fr]">
-        <Galeria fotos={lote.fotos.map((f) => f.url)} titulo={lote.titulo} />
-        <div className="flex flex-col gap-4 p-5">
-          <div className="flex items-start justify-between gap-3">
+        <Galeria fotos={fotosDoCarro(lote.fotos).map((f) => f.url)} titulo={nome} />
+        <div className="flex flex-col gap-4 p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-marca">{extra ? (lote.origem === "banco" ? "BANCO" : "FROTA DE EMPRESA") : `JUDICIAL · ${PRACA[v.praca].toUpperCase()}`}</span>
-              <h1 className="mt-2 text-2xl font-bold leading-tight">{lote.titulo}</h1>
-              <p className="mt-1 text-xs font-medium uppercase text-slate-500">
-                📍 {lote.cidade ?? "Cidade não informada"}/{lote.uf ?? "SP"} · {leiloeiro?.nome ?? "—"}
+              <h1 className="titulo">{nome}</h1>
+              <p className="mt-1 text-slate-600">
+                {lote.cidade ?? "Cidade não informada"}{lote.uf && lote.uf !== "?" ? `, ${lote.uf}` : ""}. {extra && lote.comitente ? `Vendido por ${lote.comitente}, com ${leiloeiro?.nome ?? "leiloeiro não informado"}` : (leiloeiro?.nome ?? "Leiloeiro não informado")}.
               </p>
-              {extra && lote.comitente && <p className="mt-1 text-sm text-slate-600">Vendido por {lote.comitente}</p>}
             </div>
-            <BotaoFavorito id={lote.id} favorito={lote.favorito} titulo={lote.titulo} className="relative" />
+            <BotaoFavorito id={lote.id} favorito={lote.favorito} titulo={nome} className="relative -mr-2 -mt-1" />
           </div>
           <Veredito
             v={raiox.veredito}
             conferido={conferencia?.conferidoPorHumano}
-            grande
             sub={principal ? (principal.curto ? `${principal.titulo}: ${principal.curto}` : principal.titulo) : undefined}
           />
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Tile titulo={v.origemLance} valor={brl(v.lanceBase)} />
-            <Tile titulo={de2a ? "Data da 2ª praça" : "Encerramento"} valor={dataBR(encerra, true)} />
-            <Tile titulo="Custo total" valor={brl(v.custoTotal)} />
-            <Tile titulo="Abaixo da FIPE" valor={pct(v.descontoFipePct)} destaque={(v.descontoFipePct ?? 0) >= cfg.descontoMinimoPct} />
-          </div>
+          <Regua grande custo={v.custoTotal} fipe={lote.fipeValor} desconto={v.descontoFipePct} minimo={cfg.descontoMinimoPct} />
+          <dl className="grid grid-cols-2 gap-4 border-y border-slate-200 py-3">
+            <Dado k={de2a ? "Mínimo da 2ª praça" : v.origemLance.charAt(0).toUpperCase() + v.origemLance.slice(1)} v={brl(v.lanceBase)} />
+            <Dado k={extra ? "Leilão" : v.praca === "encerrado" ? "Encerrou em" : de2a || v.praca === "2a" ? "Data da 2ª praça" : PRACA[v.praca]} v={dataBR(encerra, true)} />
+          </dl>
           {motivos.length ? (
-            <ul className="space-y-1 text-sm" aria-label="Por quê">
+            <ul className="space-y-1" aria-label="Por quê">
               {motivos.map((x) => (
-                <li key={x.id + x.fonte} className="flex gap-2">
-                  <span className={`w-4 shrink-0 text-center font-bold ${x.nivel === "critico" ? "text-ruim" : x.nivel === "alto" ? "text-alerta" : "text-yellow-700"}`}>
-                    {x.nivel === "critico" ? "✕" : x.nivel === "alto" ? "!" : "•"}
-                  </span>
-                  <span>
-                    <span className="font-semibold">{x.titulo}</span>
-                    {x.curto && <span className="text-slate-600">: {x.curto}</span>}
-                  </span>
+                <li key={x.id + x.fonte}>
+                  <span className={`font-semibold ${TEXTO_NIVEL[x.nivel]}`}>{x.titulo}</span>
+                  {x.curto && <span className="text-slate-600">: {x.curto}</span>}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="flex gap-2 text-sm text-slate-700">
-              <span className="font-bold">✓</span>
-              {raiox.resumo}
-            </p>
+            <p>{raiox.resumo}</p>
           )}
           <div className="mt-auto flex flex-wrap gap-2">
-            {lote.url && <a href={lote.url} target="_blank" rel="noopener noreferrer" className="botao">Ver no leiloeiro ↗</a>}
-            {lote.editalUrl && <a href={lote.editalUrl} target="_blank" className="botao-sec">Edital</a>}
-            {processo?.urlEsaj && <a href={processo.urlEsaj} target="_blank" className="botao-sec">Processo no e-SAJ</a>}
+            {lote.url && <a href={lote.url} target="_blank" rel="noopener noreferrer" className="botao">Ver no leiloeiro</a>}
+            {lote.editalUrl && <a href={lote.editalUrl} target="_blank" rel="noopener noreferrer" className="botao-sec">Edital</a>}
+            {processo?.urlEsaj && <a href={processo.urlEsaj} target="_blank" rel="noopener noreferrer" className="botao-sec">Processo</a>}
           </div>
         </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
-          {/* 1. Riscos */}
-          <Bloco n={1} titulo="Riscos encontrados" sub={`${raiox.riscos.length} pontos · nota ${raiox.nota}/100`}>
+          {/* Riscos */}
+          <Bloco titulo="Riscos encontrados" sub={`${raiox.riscos.length} ${raiox.riscos.length === 1 ? "ponto" : "pontos"}, nota ${raiox.nota} de 100`}>
             {raiox.riscos.length ? (
-              <ul className="space-y-2">
+              <ul className="space-y-4">
                 {raiox.riscos.map((x) => (
-                  <li key={x.id + x.fonte} className={`rounded-lg border-l-4 p-3 ${COR_NIVEL[x.nivel]}`}>
+                  <li key={x.id + x.fonte} className={`border-l-4 py-0.5 pl-3 ${COR_NIVEL[x.nivel]}`}>
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold">{x.titulo}</p>
-                      <span className="text-[10px] font-bold uppercase opacity-70">{ROTULO_NIVEL[x.nivel]} · {x.fonte}</span>
+                      <p className="font-semibold">{x.titulo}</p>
+                      <span className={`shrink-0 text-sm font-semibold ${TEXTO_NIVEL[x.nivel]}`}>{ROTULO_NIVEL[x.nivel]}</span>
                     </div>
-                    <p className="text-xs">{x.detalhe}</p>
-                    {x.trecho && <p className="mt-1 font-mono text-[11px] italic opacity-75">“{x.trecho}”</p>}
+                    <p className="text-slate-700">{x.detalhe}</p>
+                    {x.trecho && <p className="mt-1 text-sm text-slate-600">No {x.fonte}: “{x.trecho}”</p>}
                   </li>
                 ))}
               </ul>
@@ -114,54 +115,52 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
             )}
           </Bloco>
 
-          {/* 2. Valores e datas */}
-          <Bloco n={2} titulo="Valores e datas">
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
-              <Dado k="FIPE" v={lote.fipeValor ? `${brl(lote.fipeValor)}` : "—"} sub={lote.fipeModelo ? `${lote.fipeModelo} · ${lote.fipeReferencia}` : undefined} />
+          {/* Valores e datas */}
+          <Bloco titulo="Valores e datas">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+              <Dado k="FIPE" v={lote.fipeValor ? `${brl(lote.fipeValor)}` : "—"} sub={lote.fipeModelo ? `${lote.fipeModelo}${lote.fipeReferencia ? `, ${lote.fipeReferencia}` : ""}${lote.fipeAuto && lote.fipeMinimo && lote.fipeMaximo && lote.fipeMinimo < lote.fipeMaximo ? `. Outras versões possíveis: de ${brl(lote.fipeMinimo)} a ${brl(lote.fipeMaximo)}` : ""}` : undefined} />
               {!extra && <Dado k="Avaliação judicial" v={brl(lote.avaliacao)} />}
               <Dado k="Lance atual" v={brl(lote.lanceAtual)} />
               {extra ? (
                 <>
                   <Dado k="Leilão" v={dataBR(lote.data2aPraca, true)} sub={`lance inicial ${brl(lote.lanceMinimo2a)}`} />
-                  <Dado k="Custo total / FIPE" v={pct(v.limites?.pctFipe ?? null)} />
+                  <Dado k="Custo sobre a FIPE" v={pct(v.limites?.pctFipe ?? null)} />
                 </>
               ) : (
                 <>
                   <Dado k="1ª praça" v={dataBR(lote.data1aPraca, true)} sub={`mínimo ${brl(lote.lanceMinimo1a)}`} />
                   <Dado k="2ª praça" v={dataBR(lote.data2aPraca, true)} sub={`mínimo ${brl(lote.lanceMinimo2a)}`} />
-                  <Dado k="Lance / avaliação" v={pct(v.pctAvaliacao)} />
+                  <Dado k="Lance sobre a avaliação" v={pct(v.pctAvaliacao)} />
                 </>
               )}
             </dl>
             {lote.fipeValor && lote.fipeAuto ? (
-              <details className="mt-4 rounded-lg bg-amber-50 p-3 text-sm">
-                <summary className="cursor-pointer font-medium text-amber-900">
-                  FIPE achada automaticamente: confira se a versão é a mesma do carro
+              <details className="mt-4 rounded-md bg-alerta-claro p-3">
+                <summary className="cursor-pointer font-semibold text-alerta">
+                  O Radar escolheu a versão da FIPE sozinho. Confira se é a do carro
                 </summary>
                 <div className="mt-2 space-y-2">
-                  <p className="text-amber-900/80">Se a versão estiver errada, escolha a certa abaixo.</p>
+                  <p>Se a versão estiver errada, escolha a certa abaixo.</p>
                   <FipePicker loteId={lote.id} marcaLote={lote.marca} modeloLote={lote.modelo} anoLote={lote.anoModelo} />
                 </div>
               </details>
             ) : (
               !lote.fipeValor && (
-                <div className="mt-4 space-y-2 rounded-lg bg-slate-50 p-3">
-                  <p className="text-sm font-medium">Vincular à tabela FIPE</p>
+                <div className="mt-4 space-y-2 rounded-md bg-slate-100 p-3">
+                  <p className="font-semibold">Escolher na tabela FIPE</p>
                   <FipePicker loteId={lote.id} marcaLote={lote.marca} modeloLote={lote.modelo} anoLote={lote.anoModelo} />
                 </div>
               )
             )}
           </Bloco>
 
-          {/* 3. Processo (só no judicial) */}
-          {!extra && <Bloco
-            n={3}
-            titulo="Andamento do processo"
-            sub={lote.processo ? `${lote.processo}${processo ? ` · consultado em ${dataBR(processo.consultadoEm, true)}` : ""}` : "sem número"}
+          {/* Processo (só no judicial) */}
+          {!extra && <Bloco titulo="Andamento do processo"
+            sub={lote.processo ? `${lote.processo}${processo ? `, consultado em ${dataBR(processo.consultadoEm, true)}` : ""}` : "sem número"}
             acao={
               lote.processo ? (
                 <form action={atualizarProcessoDoLote.bind(null, lote.id)}>
-                  <BotaoEnviar sec carregando="Consultando e-SAJ…">Atualizar processo</BotaoEnviar>
+                  <BotaoEnviar sec carregando="Consultando o tribunal…">Atualizar processo</BotaoEnviar>
                 </form>
               ) : null
             }
@@ -171,7 +170,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
                 <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                   <Dado k="Classe" v={processo.classe ?? "—"} />
                   <Dado k="Assunto" v={processo.assunto ?? "—"} />
-                  <Dado k="Vara" v={`${processo.vara ?? "—"} · ${processo.foro ?? ""}`} />
+                  <Dado k="Vara" v={[processo.vara, processo.foro].filter(Boolean).join(", ") || "—"} />
                   <Dado k="Situação" v={processo.situacao ?? "Em andamento"} />
                 </dl>
                 {processo.partes.length > 0 && (
@@ -179,20 +178,20 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
                     <p className="rotulo">Partes</p>
                     <ul className="space-y-0.5">
                       {processo.partes.slice(0, 6).map((p, i) => (
-                        <li key={i}><span className="text-slate-500">{p.tipo}:</span> {p.nome}</li>
+                        <li key={i}><span className="text-slate-600">{p.tipo}:</span> {p.nome}</li>
                       ))}
                     </ul>
                   </div>
                 )}
                 <div>
                   <p className="rotulo">Últimas movimentações</p>
-                  <ol className="relative space-y-3 border-l border-slate-200 pl-4">
+                  <ol className="relative space-y-3 border-l-2 border-slate-300 pl-4">
                     {processo.movimentacoes.slice(0, 12).map((m, i) => (
                       <li key={i} className="text-sm">
-                        <span className="absolute -left-1.5 mt-1.5 h-3 w-3 rounded-full border-2 border-white bg-marca-2" />
-                        <span className="text-xs text-slate-500">{m.data}</span>
+                        <span className="absolute -left-1.5 mt-1.5 h-3 w-3 rounded-full border-2 border-white bg-marca" />
+                        <span className="text-sm text-slate-600">{m.data}</span>
                         <p className="font-medium">{m.titulo}</p>
-                        {m.texto && <p className="line-clamp-3 text-xs text-slate-600">{m.texto}</p>}
+                        {m.texto && <p className="line-clamp-3 text-slate-600">{m.texto}</p>}
                       </li>
                     ))}
                   </ol>
@@ -203,30 +202,30 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
                 {processo?.erro ??
                   (lote.processo
                     ? "Ainda não consultado. Clique em \"Atualizar processo\"."
-                    : "Informe o número do processo em \"Editar dados do lote\".")}
+                    : "Informe o número do processo em \"Editar dados do carro\".")}
               </p>
             )}
           </Bloco>}
 
-          {/* 4. Local */}
-          <Bloco n={extra ? 3 : 4} titulo="Local e visita">
+          {/* Local */}
+          <Bloco titulo="Local e visita">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
               <Dado k="Cidade" v={`${lote.cidade ?? "—"}/${lote.uf ?? "SP"}`} />
               <Dado k="Onde o carro está" v={lote.localGuarda ?? "Ver no edital"} />
             </dl>
             {(lote.localGuarda || lote.cidade) && (
               <a
-                className="mt-3 inline-block text-sm font-medium text-marca-2 underline"
+                className="elo mt-3 inline-flex min-h-11 items-center"
                 target="_blank"
                 href={`https://www.google.com/maps/search/${encodeURIComponent(`${lote.localGuarda ?? ""} ${lote.cidade ?? ""} ${lote.uf ?? ""}`)}`}
               >
-                Ver no mapa ↗
+                Ver no mapa
               </a>
             )}
           </Bloco>
 
-          {/* 5. Conferência humana */}
-          <Bloco n={extra ? 4 : 5} titulo="Conferência antes do lance" sub="O sistema confere o que dá; o que pede você vem explicado">
+          {/* Conferência humana */}
+          <Bloco titulo="Conferência antes do lance" sub="O Radar confere o que consegue. O resto está explicado">
             <Checklist
               loteId={lote.id}
               itens={extra ? CHECKLIST_EXTRA : CHECKLIST}
@@ -238,8 +237,8 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
         </div>
 
         <div className="space-y-6">
-          {/* 6. Custo */}
-          <Bloco n={extra ? 5 : 6} titulo="Quanto sai de verdade">
+          {/* Custo */}
+          <Bloco titulo="Quanto sai de verdade">
             <table className="w-full text-sm">
               <tbody>
                 <tr className="border-b border-slate-100">
@@ -250,7 +249,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
                   <tr key={c.nome} className="border-b border-slate-100">
                     <td className="py-1.5">
                       {c.nome}
-                      {c.estimado && <span className="ml-1 text-[10px] text-slate-400">estimado</span>}
+                      {c.estimado && <span className="ml-1 text-sm text-slate-600">(estimado)</span>}
                     </td>
                     <td className="py-1.5 text-right">{brl(c.valor, 2)}</td>
                   </tr>
@@ -262,12 +261,12 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
               </tbody>
             </table>
             {v.economia != null && (
-              <p className={`mt-2 rounded-lg p-2 text-center text-sm font-medium ${v.economia > 0 ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>
+              <p className={`mt-3 rounded-md p-2 text-center font-semibold ${v.economia > 0 ? "bg-bom-claro text-bom" : "bg-ruim-claro text-ruim"}`}>
                 {v.economia > 0 ? `Economia de ${brl(v.economia)} sobre a FIPE` : `${brl(-v.economia)} acima da FIPE`}
               </p>
             )}
             {v.limites && raiox.riscos.some((x) => ["mecanica", "motor-nao-testado", "depenado", "alagado"].includes(x.id)) && (
-              <p className="mt-3 rounded-md bg-amber-50 p-2 text-xs text-amber-900">
+              <p className="mt-3 rounded-md bg-alerta-claro p-3">
                 O lance máximo abaixo só conta {brl(cfg.extraReparos)} de reparos. O motor deste carro tem problema: tire do lance o preço do conserto.
               </p>
             )}
@@ -278,7 +277,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
               </div>
             )}
             <form action={salvarAjustes.bind(null, lote.id)} className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
-              <p className="col-span-2 text-xs font-semibold text-slate-600">Simular e ajustar</p>
+              <p className="col-span-2 font-semibold">Simular e ajustar</p>
               <Campo nome="lancePretendido" rotulo="Seu lance (R$)" valor={aj.lancePretendido} />
               <Campo nome="remocao" rotulo="Remoção real (R$)" valor={aj.remocao} />
               <Campo nome="debitos" rotulo="Débitos no Detran (R$)" valor={aj.debitos} />
@@ -297,8 +296,8 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
             </form>
           </Bloco>
 
-          {/* 7. Pagamento (parcelamento é do judicial) */}
-          {!extra && <Bloco n={7} titulo="Como pagar">
+          {/* Pagamento (parcelamento é do judicial) */}
+          {!extra && <Bloco titulo="Como pagar">
             {v.parcelamento ? (
               <div className="space-y-3 text-sm">
                 <p>
@@ -313,7 +312,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
                   <Tile titulo="No dia (entrada + comissão)" valor={brl(v.parcelamento.desembolsoInicial)} />
                   <Tile titulo="À vista (lance + comissão)" valor={brl((v.lanceBase ?? 0) + (v.comissao ?? 0))} />
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-slate-600">
                   Parcelas pagas ao juízo, corrigidas mensalmente, sem análise de crédito. Lance à vista tem preferência
                   sobre proposta parcelada de mesmo valor.
                 </p>
@@ -323,8 +322,8 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
             )}
           </Bloco>}
 
-          {/* 8. Revenda */}
-          <Bloco n={extra ? 6 : 8} titulo="Se for revender">
+          {/* Revenda */}
+          <Bloco titulo="Se for revender">
             {v.revenda ? (
               <div className="grid grid-cols-2 gap-2">
                 <Tile titulo={`Venda (${aj.vendaEstimada ? "sua estimativa" : `${cfg.vendaPctFipe}% FIPE`})`} valor={brl(v.revenda.vendaEstimada)} />
@@ -337,23 +336,23 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
             )}
           </Bloco>
 
-          {/* 9. Veículo */}
-          <Bloco n={extra ? 7 : 9} titulo="Identificação do veículo">
+          {/* Veículo */}
+          <Bloco titulo="O carro">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-              <Dado k="Marca / modelo" v={[lote.marca, lote.modelo].filter(Boolean).join(" ") || "—"} />
+              <Dado k="Marca e modelo" v={[lote.marca, lote.modelo].filter(Boolean).join(" ") || "—"} />
               <Dado k="Ano" v={lote.anoFabricacao || lote.anoModelo ? `${lote.anoFabricacao ?? "?"}/${lote.anoModelo ?? "?"}` : "—"} />
               <Dado k="Placa" v={lote.placa ?? "—"} />
               <Dado k="Chassi" v={lote.chassi ?? "—"} />
               <Dado k="RENAVAM" v={lote.renavam ?? "—"} />
               <Dado k="Km" v={lote.km ? lote.km.toLocaleString("pt-BR") : "—"} />
-              <Dado k="Cor / combustível" v={[lote.cor, lote.combustivel].filter(Boolean).join(" · ") || "—"} />
+              <Dado k="Cor e combustível" v={[lote.cor, lote.combustivel].filter(Boolean).join(", ") || "—"} />
             </dl>
           </Bloco>
         </div>
       </div>
 
-      <details className="cartao p-5">
-        <summary className="cursor-pointer font-semibold">Editar dados do lote</summary>
+      <details className="cartao p-4 sm:p-5">
+        <summary className="cursor-pointer font-titulo text-xl font-bold">Editar dados do carro</summary>
         <form action={salvarDadosLote.bind(null, lote.id)} className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
           <Campo nome="titulo" rotulo="Título" valor={lote.titulo} span={4} />
           <Campo nome="marca" rotulo="Marca" valor={lote.marca} />
@@ -404,24 +403,19 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
             <BotaoEnviar>Salvar e refazer o raio-X</BotaoEnviar>
           </div>
         </form>
-        <form action={apagarLote.bind(null, lote.id)} className="mt-6 border-t border-slate-100 pt-4">
-          <button className="text-sm font-medium text-ruim hover:underline">Excluir este lote</button>
-        </form>
+        <BotaoExcluir acao={apagarLote.bind(null, lote.id)} nome={nome} />
       </details>
     </div>
   );
 }
 
-function Bloco({ n, titulo, sub, acao, children }: { n: number; titulo: string; sub?: string; acao?: React.ReactNode; children: React.ReactNode }) {
+function Bloco({ titulo, sub, acao, children }: { titulo: string; sub?: string; acao?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="cartao p-5">
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-marca text-xs font-bold text-white">{n}</span>
-          <div>
-            <h2 className="font-semibold leading-7">{titulo}</h2>
-            {sub && <p className="text-xs text-slate-500">{sub}</p>}
-          </div>
+    <section className="cartao p-4 sm:p-5">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-titulo text-xl font-bold leading-tight">{titulo}</h2>
+          {sub && <p className="text-sm text-slate-600">{sub}</p>}
         </div>
         {acao}
       </div>
@@ -432,9 +426,9 @@ function Bloco({ n, titulo, sub, acao, children }: { n: number; titulo: string; 
 
 function Tile({ titulo, valor, destaque }: { titulo: string; valor: string; destaque?: boolean }) {
   return (
-    <div className="rounded-lg border border-slate-200 px-3 py-2">
-      <div className={`text-base font-bold ${destaque ? "text-bom" : ""}`}>{valor}</div>
-      <div className="text-[10px] uppercase leading-tight text-slate-500">{titulo}</div>
+    <div className="rounded-md bg-slate-100 px-3 py-2">
+      <div className="text-sm leading-tight text-slate-600">{titulo}</div>
+      <div className={`font-titulo text-xl font-bold ${destaque ? "text-bom" : ""}`}>{valor}</div>
     </div>
   );
 }
@@ -442,9 +436,9 @@ function Tile({ titulo, valor, destaque }: { titulo: string; valor: string; dest
 function Dado({ k, v, sub }: { k: string; v: string; sub?: string }) {
   return (
     <div>
-      <dt className="text-xs text-slate-500">{k}</dt>
-      <dd className="font-medium">{v}</dd>
-      {sub && <dd className="text-xs text-slate-500">{sub}</dd>}
+      <dt className="text-sm text-slate-600">{k}</dt>
+      <dd className="font-semibold">{v}</dd>
+      {sub && <dd className="text-sm text-slate-600">{sub}</dd>}
     </div>
   );
 }
@@ -463,27 +457,7 @@ function Area({ nome, rotulo, valor }: { nome: string; rotulo: string; valor?: s
   return (
     <div className="col-span-2 md:col-span-4">
       <label className="rotulo" htmlFor={nome}>{rotulo}</label>
-      <textarea id={nome} name={nome} rows={4} defaultValue={valor ?? ""} className="campo font-mono text-xs" />
-    </div>
-  );
-}
-
-function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) {
-  if (!fotos.length) return <div className="grid min-h-56 place-items-center bg-slate-200 text-6xl text-slate-400">🚗</div>;
-  return (
-    <div className="bg-slate-900">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={fotos[0]} alt={titulo} className="aspect-[4/3] w-full object-cover" />
-      {fotos.length > 1 && (
-        <div className="flex gap-1 overflow-x-auto p-1">
-          {fotos.slice(1).map((f) => (
-            <a key={f} href={f} target="_blank" className="shrink-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={f} alt="" className="h-14 w-20 rounded object-cover" />
-            </a>
-          ))}
-        </div>
-      )}
+      <textarea id={nome} name={nome} rows={4} defaultValue={valor ?? ""} className="campo" />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 import { useOptimistic, useState, useTransition } from "react";
 import { marcarFavorito } from "@/app/acoes";
+import { Icone } from "./Icone";
 
 /** Estrela que põe ou tira o carro dos favoritos. Muda na hora e volta atrás se não conseguir salvar. */
 export function BotaoFavorito({ id, favorito, titulo, className = "" }: { id: number; favorito: boolean; titulo: string; className?: string }) {
@@ -17,19 +18,16 @@ export function BotaoFavorito({ id, favorito, titulo, className = "" }: { id: nu
         setErro(true);
       }
     });
-  const dica = erro ? "Não salvou. Clique para tentar de novo" : on ? "Tirar dos favoritos" : "Favoritar";
   return (
     <button
       type="button"
       onClick={clicar}
       aria-pressed={on}
       aria-label={`Favoritar ${titulo}`}
-      title={dica}
-      className={`grid size-11 shrink-0 place-items-center rounded-full border bg-white text-2xl leading-none shadow-sm transition hover:scale-105 ${
-        on ? "border-amber-400 text-amber-500" : "border-slate-300 text-slate-500 hover:text-amber-500"
-      } ${className}`}
+      title={erro ? "Não salvou. Clique para tentar de novo" : on ? "Tirar dos favoritos" : "Favoritar"}
+      className={`z-10 grid size-11 shrink-0 place-items-center rounded-full bg-white ${on ? "text-faixa-escura" : "text-slate-600 hover:text-asfalto"} ${className}`}
     >
-      <span aria-hidden>{on ? "★" : "☆"}</span>
+      <Icone nome="estrela" className="size-6" cheio={on} />
       {erro && (
         <span role="alert" className="absolute right-0 top-full z-10 mt-1 whitespace-nowrap rounded bg-ruim px-2 py-1 text-xs font-medium text-white">
           Não salvou, tente de novo

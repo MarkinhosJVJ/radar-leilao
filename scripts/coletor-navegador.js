@@ -1,7 +1,9 @@
 // Roda na página de um leiloeiro da lista SITES_ITEM (src/lib/fontes/navegador.ts), no Chrome da pessoa.
 // A tarefa agendada do Claude abre o site e executa este código; ele lê /lotes/veiculo, abre cada lote
 // e manda o texto ao radar (/api/receber/navegador). Devolve um resumo curto.
+// Troque CHAVE_DE_ENVIO pela chave guardada na tarefa (tabela segredos, "envio-navegador"). Nunca grave a chave no repositório.
 (async () => {
+  const CHAVE = "CHAVE_DE_ENVIO";
   const R = "https://radar-leilao-iota.vercel.app";
   const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
   const pagina = async (u) => new DOMParser().parseFromString(await (await fetch(u, { credentials: "include" })).text(), "text/html");
@@ -43,7 +45,7 @@
   const r = await fetch(R + "/api/receber/navegador", {
     method: "POST",
     headers: { "Content-Type": "text/plain" },
-    body: JSON.stringify({ itens }),
+    body: JSON.stringify({ chave: CHAVE, itens }),
   });
   const j = await r.json().catch(() => ({}));
   return `${location.host}: ${links.size}/${total} lotes; radar ${r.status}: ${j.mensagem ?? ""}`.slice(0, 900);

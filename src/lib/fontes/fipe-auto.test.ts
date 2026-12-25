@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anosDoChassi, escolherAno, escolherMarca, gruposDeAnos, maisPerto, modeloDaDescricao, rankearModelos } from "./fipe-auto";
+import { anosDoChassi, escolherAno, escolherMarca, escolherVersao, gruposDeAnos, maisPerto, modeloDaDescricao, rankearModelos } from "./fipe-auto";
 
 const o = (codigo: string, nome: string) => ({ codigo, nome });
 
@@ -100,5 +100,39 @@ describe("FIPE automática: grafias diferentes", () => {
   it("tolera erro de digitação no modelo ('CURRIER' = Courier)", () => {
     const l = [o("1", "Courier 1.6 L/ 1.6 Flex"), o("2", "Corcel II L 1.6")];
     expect(rankearModelos(l, "CURRIER", "", "flex", 2009)[0].codigo).toBe("1");
+  });
+});
+
+describe("FIPE automática: versões que o lote não cita", () => {
+  const nomes = (l: ReturnType<typeof o>[], ...a: [string, string?, string?, number?]) => rankearModelos(l, ...a).map((m) => m.nome);
+
+  it("Gol comum não vira GTi", () => {
+    const l = [o("1", "Gol GTi 2000 16V"), o("2", "Gol 1.0 Plus 16v 2p"), o("3", "Gol 1000 Mi 16V/ Ouro 4p")];
+    expect(nomes(l, "GOL 16V", "", "gasolina", 2000)[2]).toBe("Gol GTi 2000 16V");
+    expect(nomes(l, "Gol GTi", "", "", 2000)[0]).toBe("Gol GTi 2000 16V");
+  });
+
+  it("entende XC60, CR-V e EcoSport escritos de outro jeito", () => {
+    expect(nomes([o("1", "S80 4.4 V8 315cv AWD Aut."), o("2", "XC 60 R-DESIGN 3.0 304cv AWD 5p")], "XC60 3.0T AWD")[0]).toMatch(/^XC 60/);
+    expect(nomes([o("1", "CITY Sedan LX 1.5 Flex 16V 4p Mec."), o("2", "CR-V LX 2.0 16V 2WD Mec.")], "CRV LX")[0]).toMatch(/^CR-V/);
+    expect(nomes([o("1", "Focus Fastback SE 2.0 Flex Aut."), o("2", "EcoSport SE 1.6 16V Flex 5p Aut.")], "ECOESPORT SE AT 1.6B")[0]).toMatch(/^EcoSport/);
+  });
+
+  it("respeita motor, cabine e abreviação", () => {
+    const s = [o("1", "SANDERO STEPWAY EXP. Flex 1.6 16V 5p"), o("2", "SANDERO Expression Flex 1.6 16V 5p"), o("3", "SANDERO Expression Flex 1.0 12V 5p")];
+    expect(nomes(s, "SANDERO EXPR 10", "", "flex", 2018)[0]).toBe("SANDERO Expression Flex 1.0 12V 5p");
+    expect(nomes([o("1", "HB20 Unique 1.0 Flex 12V Mec."), o("2", "HB20 Premium 1.6 Flex 16V Aut.")], "HB20 1.6A Prem")[0]).toMatch(/Premium 1\.6/);
+    expect(nomes([o("1", "Strada Working 1.4 Fire Flex 8V CS"), o("2", "Strada Working 1.4 Fire Flex 8V CD")], "Strada WorkingCD")[0]).toMatch(/CD$/);
+    expect(nomes([o("1", "S10 Pick-Up LTZ 2.4 F.Power 4x2 CD Flex"), o("2", "S10 Pick-Up LTZ 2.8 TDI 4x4 CD Dies.Aut")], "S10 LTZ DD4 l")[0]).toMatch(/Dies/);
+  });
+
+  it("entre versões possíveis usa a avaliação e guarda a faixa", () => {
+    const v = (valor: number) => ({ valor }) as never;
+    const l = [v(120000), v(80000), v(95000)];
+    expect(escolherVersao(l, 73880)).toMatchObject({ valor: 80000, minimo: 80000, maximo: 120000 });
+    expect(escolherVersao(l, null)).toMatchObject({ valor: 95000 });
+    // Avaliação muito acima de todas não puxa para a versão mais cara.
+    expect(escolherVersao(l, 217000)).toMatchObject({ valor: 95000 });
+    expect(escolherVersao([], 1)).toBeNull();
   });
 });

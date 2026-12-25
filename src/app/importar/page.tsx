@@ -1,37 +1,39 @@
-import { connection } from "next/server";
+import type { Metadata } from "next";
+import { exigirSessao } from "@/lib/seguranca/sessao";
 import { FormTexto, FormUrl } from "@/components/FormsImportar";
 import { listarLeiloeiros } from "@/lib/dados";
 
+export const metadata: Metadata = { title: "Adicionar carro" };
+
 export default async function Importar() {
-  await connection();
+  await exigirSessao();
   const leiloeiros = (await listarLeiloeiros()).filter((l) => l.site);
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Adicionar lote</h1>
-        <p className="text-sm text-slate-600">
-          Achou um carro num leiloeiro? Traga ele para cá e o raio-X sai na hora: processo no e-SAJ, custo total,
-          parcelamento, riscos e veredito.
+        <h1 className="titulo">Adicionar carro</h1>
+        <p className="max-w-2xl text-slate-600">
+          Achou um carro que não está no Radar? Traga para cá e veja processo, custo total e riscos.
         </p>
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="cartao space-y-4 p-5">
-          <h2 className="font-semibold">1. Pelo link</h2>
+          <h2 className="font-titulo text-xl font-bold">Pelo link</h2>
           <FormUrl />
-          <p className="text-xs text-slate-500">
-            Se o site do leiloeiro bloquear a leitura automática, use a opção 2 copiando o texto da página.
+          <p className="text-sm text-slate-600">
+            Se o site do leiloeiro bloquear a leitura automática, copie o texto da página e cole ao lado.
           </p>
         </section>
         <section className="cartao space-y-4 p-5">
-          <h2 className="font-semibold">2. Colando o texto</h2>
+          <h2 className="font-titulo text-xl font-bold">Colando o texto</h2>
           <FormTexto />
         </section>
       </div>
       <section className="cartao p-5">
-        <h2 className="font-semibold">Onde procurar: leiloeiros com leilões judiciais do TJSP</h2>
-        <p className="mb-3 text-xs text-slate-500">
+        <h2 className="font-titulo text-xl font-bold">Leiloeiros com leilão judicial em SP</h2>
+        <p className="mb-3 text-sm text-slate-600">
           Sempre confira se o site é o oficial na{" "}
-          <a className="underline" href="https://www.tjsp.jus.br/auxiliaresjustica/auxiliarjustica/consultapublica" target="_blank">
+          <a className="elo" href="https://www.tjsp.jus.br/auxiliaresjustica/auxiliarjustica/consultapublica" target="_blank">
             consulta pública do TJSP
           </a>
           . Golpistas copiam sites de leiloeiros com endereços parecidos.
@@ -39,9 +41,9 @@ export default async function Importar() {
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {leiloeiros.map((l) => (
             <li key={l.id}>
-              <a href={l.site} target="_blank" className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50">
+              <a href={l.site} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-between gap-2 rounded-md border border-slate-300 px-3 hover:border-asfalto">
                 <span className="font-medium">{l.nome}</span>
-                <span className="text-xs text-slate-500">{l.conector ? "automático" : "abrir ↗"}</span>
+                <span className="text-sm text-slate-600">{l.conector ? "busca automática" : ""}</span>
               </a>
             </li>
           ))}

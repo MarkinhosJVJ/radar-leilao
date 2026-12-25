@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import { buscarPublico } from "./rede";
 import { extrairDoTexto, type Extraido } from "./extrair";
 
 export type ImportadoUrl = Extraido & {
@@ -13,7 +14,7 @@ export type ImportadoUrl = Extraido & {
  * fotos e link do edital, e passa o texto pelo extrator.
  */
 export async function importarDeUrl(url: string): Promise<ImportadoUrl> {
-  const res = await fetch(url, {
+  const res = await buscarPublico(url, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; RadarLeilao/1.0)", Accept: "text/html" },
     signal: AbortSignal.timeout(25_000),
   });

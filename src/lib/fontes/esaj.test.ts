@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ehTJSP, extrairNumeroCNJ, lerMovimentacoes, lerPaginaProcesso } from "./esaj";
+import { ehTJSP, extrairNumeroCNJ, lerMovimentacoes, lerPaginaProcesso, situacaoReal } from "./esaj";
 
 const fx = (n: string) => readFileSync(path.join(import.meta.dirname, "__fixtures__", n), "utf8");
 
@@ -44,5 +44,28 @@ describe("movimentações", () => {
     expect(r.movimentacoes.length).toBe(5);
     expect(r.movimentacoes[0]).toMatchObject({ data: "03/12/2026", titulo: "Petição Juntada" });
     expect(r.cursor).toBeTruthy();
+  });
+});
+
+describe("incidente (cumprimento de sentença)", () => {
+  const n = "0000555-81.2019.8.26.0315";
+  it("lê a página pública, mesmo com a janela de senha citando segredo de justiça", () => {
+    expect(lerPaginaProcesso(fx("esaj-incidente.html"), n)).toMatchObject({
+      status: "ok",
+      codigoEsaj: "8R00010J30000",
+      classe: "Cumprimento de sentença",
+      foro: "Foro de Laranjal Paulista",
+      vara: "1ª Vara",
+      situacao: "Cancelado",
+      partes: [{ tipo: "Exeqte", nome: "Parte Um" }],
+    });
+  });
+  it("continua marcando segredo quando a página não traz dados", () => {
+    expect(lerPaginaProcesso("<p>acessar processo em segredo de justiça</p>", n).status).toBe("segredo");
+  });
+  it("'Cancelado' com migração é processo que foi para o eproc", () => {
+    const mov = [{ data: "07/10/2026", titulo: "Remetidos os autos em razão de migração para outro sistema" }];
+    expect(situacaoReal("Cancelado, Tramitação prioritária", mov)).toBe("Migrado para o eproc em 07/10/2026, Tramitação prioritária");
+    expect(situacaoReal("Cancelado", [])).toBe("Cancelado");
   });
 });

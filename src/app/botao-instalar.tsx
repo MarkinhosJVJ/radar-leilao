@@ -41,10 +41,10 @@ export function BotaoInstalar() {
   if (instalado || (!pedido && !iphone)) return null;
 
   return (
-    <div className="relative ml-auto">
+    <div className="relative">
       <button
         type="button"
-        className="rounded-md bg-white/10 px-3 py-1.5 text-sm font-semibold hover:bg-white/20"
+        className="min-h-11 px-2 font-semibold text-marca underline underline-offset-4"
         onClick={async () => {
           if (pedido) {
             await pedido.prompt();
@@ -58,7 +58,7 @@ export function BotaoInstalar() {
         Instalar app
       </button>
       {ajuda && (
-        <div className="absolute right-0 z-10 mt-2 w-64 rounded-lg bg-white p-3 text-sm text-slate-700 shadow-lg">
+        <div className="absolute right-0 z-10 mt-2 w-64 rounded-lg border border-slate-400 bg-white p-3 shadow-lg">
           No Safari, toque em <strong>Compartilhar</strong> (o quadrado com a seta) e depois em{" "}
           <strong>Adicionar à Tela de Início</strong>.
         </div>

@@ -1,14 +1,15 @@
 "use client";
 import { useState, useTransition } from "react";
 import { salvarChecklist } from "@/app/acoes";
+import { Icone } from "./Icone";
 import type { ItemConferencia } from "@/lib/db/schema";
 import type { ItemAuto, ItemChecklist } from "@/lib/raiox/conferencia";
 
 const PROX: Record<ItemConferencia["status"], ItemConferencia["status"]> = { pendente: "ok", ok: "problema", problema: "pendente" };
 const VISUAL = {
-  pendente: { c: "border-slate-300 text-slate-400", t: "" },
-  ok: { c: "border-bom bg-bom text-white", t: "✓" },
-  problema: { c: "border-ruim bg-ruim text-white", t: "✕" },
+  pendente: { c: "border-slate-500 bg-white", t: null, nome: "não conferido" },
+  ok: { c: "border-bom bg-bom text-white", t: <Icone nome="certo" className="size-5" />, nome: "tudo certo" },
+  problema: { c: "border-ruim bg-ruim text-white", t: <Icone nome="fechar" className="size-5" />, nome: "com problema" },
 };
 
 export function Checklist({
@@ -46,47 +47,48 @@ export function Checklist({
 
   return (
     <div className="space-y-3">
-      <ul className="space-y-2">
+      <ul className="space-y-3">
         {itens.map((item, i) => {
           const s = estado[i];
           const a = auto[item.id];
           return (
-            <li key={item.id} className="flex gap-3 rounded-lg border border-slate-200 p-3">
+            <li key={item.id} className="flex gap-3 border-b border-slate-200 pb-3 last:border-0">
               <button
                 type="button"
-                aria-label={`Marcar: ${item.titulo}`}
-                className={`grid h-6 w-6 shrink-0 place-items-center rounded-md border-2 text-xs font-bold ${VISUAL[s.status].c}`}
+                aria-label={`${item.titulo}: ${VISUAL[s.status].nome}. Toque para mudar`}
+                className={`grid size-11 shrink-0 place-items-center rounded-md border-2 sm:size-9 ${VISUAL[s.status].c}`}
                 onClick={() => salvar(estado.map((e, j) => (j === i ? { ...e, status: PROX[e.status] } : e)), ok)}
               >
                 {VISUAL[s.status].t}
               </button>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">{item.titulo}</p>
+                <p className="font-semibold">{item.titulo}</p>
                 {a ? (
-                  <p className={`mt-0.5 text-xs ${a.status === "problema" ? "text-ruim" : a.status === "ok" ? "text-slate-700" : "text-slate-700"}`}>
+                  <p className={`text-sm ${a.status === "problema" ? "text-ruim" : "text-slate-700"}`}>
                     <span
-                      className={`mr-1 rounded px-1 py-0.5 text-[10px] font-bold uppercase ${
-                        a.status === "voce" ? "bg-amber-100 text-amber-800" : a.status === "ok" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
+                      className={`mr-1.5 rounded-sm px-1.5 py-0.5 font-semibold ${
+                        a.status === "voce" ? "bg-alerta-claro text-alerta" : a.status === "ok" ? "bg-bom-claro text-bom" : "bg-ruim-claro text-ruim"
                       }`}
                     >
-                      {a.status === "voce" ? "precisa de você" : "conferido pelo sistema"}
+                      {a.status === "voce" ? "Precisa de você" : "Conferido"}
                     </span>
                     {a.texto}{" "}
                     {(a.link ?? item.link) && (
-                      <a href={a.link ?? item.link} target="_blank" rel="noopener noreferrer" className="font-medium text-marca-2 underline">abrir ↗</a>
+                      <a href={a.link ?? item.link} target="_blank" rel="noopener noreferrer" className="elo">Abrir</a>
                     )}
                   </p>
                 ) : (
-                  <p className="text-xs text-slate-600">
+                  <p className="text-sm text-slate-600">
                     {item.como}{" "}
                     {item.link && (
-                      <a href={item.link} target="_blank" className="font-medium text-marca-2 underline">abrir ↗</a>
+                      <a href={item.link} target="_blank" rel="noopener noreferrer" className="elo">Abrir</a>
                     )}
                   </p>
                 )}
                 <input
-                  className="mt-1 w-full border-b border-dashed border-slate-200 bg-transparent text-xs outline-none focus:border-marca-2"
-                  placeholder="Anotação (ex.: IPVA 2025 em aberto, R$ 1.200)"
+                  className="campo mt-1.5"
+                  aria-label={`Anotação sobre ${item.titulo}`}
+                  placeholder="Anotação"
                   defaultValue={s.nota}
                   onBlur={(e) => {
                     if (e.target.value !== (s.nota ?? ""))
@@ -98,13 +100,13 @@ export function Checklist({
           );
         })}
       </ul>
-      <div className="flex flex-wrap items-center gap-3 text-sm">
+      <div className="flex flex-wrap items-center gap-x-3">
         <span className="text-slate-600">
-          {feitos}/{itens.length} conferidos{peloSistema ? ` (${peloSistema} pelo sistema)` : ""}{problemas ? ` · ${problemas} com problema` : ""}
-          {pendente ? " · salvando…" : ""}
+          {feitos} de {itens.length} conferidos{peloSistema ? ` (${peloSistema} pelo sistema)` : ""}{problemas ? `, ${problemas} com problema` : ""}
+          {pendente ? ", salvando…" : ""}
         </span>
-        <label className="ml-auto flex items-center gap-2 font-medium">
-          <input type="checkbox" checked={ok} onChange={(e) => salvar(estado, e.target.checked)} />
+        <label className="flex min-h-11 items-center gap-2 font-semibold sm:ml-auto">
+          <input type="checkbox" className="size-5 accent-marca" checked={ok} onChange={(e) => salvar(estado, e.target.checked)} />
           Conferi tudo e o lote está aprovado para lance
         </label>
       </div>

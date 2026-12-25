@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "@sparticuz/chromium": "^158.0.1",
     "@vercel/schedules": "^0.1.0",
     "cheerio": "^1.2.0",

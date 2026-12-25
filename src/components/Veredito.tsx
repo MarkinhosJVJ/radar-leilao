@@ -1,37 +1,26 @@
-import { ROTULO_VEREDITO, type Veredito as V } from "@/lib/raiox";
+import type { Veredito as V } from "@/lib/raiox";
+import { Icone, type NomeIcone } from "./Icone";
 
-const COR: Record<V, string> = {
-  recomendado: "bg-bom text-white",
-  atencao: "bg-alerta text-white",
-  nao_recomendado: "bg-ruim text-white",
+export const VEREDITO: Record<V, { titulo: string; sub: string; texto: string; fundo: string; ponto: string; icone: NomeIcone }> = {
+  recomendado: { titulo: "Recomendado", sub: "Nada grave no lote, no edital e no processo", texto: "text-bom", fundo: "bg-bom-claro text-bom", ponto: "bg-bom", icone: "certo" },
+  atencao: { titulo: "Atenção", sub: "Confira os pontos antes do lance", texto: "text-alerta", fundo: "bg-alerta-claro text-alerta", ponto: "bg-alerta", icone: "alerta" },
+  nao_recomendado: { titulo: "Não recomendado", sub: "Tem risco grave para quem arremata", texto: "text-ruim", fundo: "bg-ruim-claro text-ruim", ponto: "bg-ruim", icone: "fechar" },
 };
-const ICONE: Record<V, string> = { recomendado: "✓", atencao: "!", nao_recomendado: "✕" };
 
 /** `sub`: o motivo principal (ex.: o risco crítico), no lugar do texto genérico. */
-export function Veredito({ v, conferido, grande, sub }: { v: V; conferido?: boolean; grande?: boolean; sub?: string }) {
-  const r = ROTULO_VEREDITO[v];
+export function Veredito({ v, conferido, sub }: { v: V; conferido?: boolean; sub?: string }) {
+  const r = VEREDITO[v];
   return (
-    <div className={`inline-flex items-center gap-2 rounded-lg ${COR[v]} ${grande ? "px-4 py-2.5" : "px-2.5 py-1.5"}`}>
-      <span
-        className={`grid shrink-0 place-items-center rounded-full border-2 border-white/90 font-bold ${grande ? "h-7 w-7 text-sm" : "h-5 w-5 text-[10px]"}`}
-      >
-        {ICONE[v]}
-      </span>
-      <span className="leading-tight">
-        <span className={`block font-semibold ${grande ? "text-base" : "text-xs"}`}>{r.titulo}</span>
-        <span className={`block opacity-90 ${grande ? "text-xs" : "text-[10px]"}`}>
-          {v === "recomendado" && conferido ? "Conferido por você" : (sub ?? r.sub)}
-        </span>
-      </span>
+    <div className={`flex items-start gap-3 rounded-lg px-4 py-3 ${r.fundo}`}>
+      <Icone nome={r.icone} className="mt-0.5 size-6" />
+      <div>
+        <p className="font-titulo text-xl font-bold leading-6">{r.titulo}</p>
+        <p className="text-sm text-asfalto">{v === "recomendado" && conferido ? "Conferido por você" : (sub ?? r.sub)}</p>
+      </div>
     </div>
   );
 }
 
-export const COR_NIVEL = {
-  critico: "border-ruim bg-red-50 text-red-900",
-  alto: "border-alerta bg-amber-50 text-amber-900",
-  medio: "border-yellow-400 bg-yellow-50 text-yellow-900",
-  info: "border-slate-300 bg-slate-50 text-slate-700",
-} as const;
-
-export const ROTULO_NIVEL = { critico: "Crítico", alto: "Alto", medio: "Médio", info: "Info" } as const;
+export const COR_NIVEL = { critico: "border-ruim", alto: "border-alerta", medio: "border-faixa", info: "border-slate-300" } as const;
+export const TEXTO_NIVEL = { critico: "text-ruim", alto: "text-alerta", medio: "text-slate-700", info: "text-slate-600" } as const;
+export const ROTULO_NIVEL = { critico: "Grave", alto: "Alto", medio: "Médio", info: "Bom saber" } as const;

@@ -1,32 +1,77 @@
 @import "tailwindcss";
 
+/* Cores de placa, asfalto e faixa de rua. */
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --color-marca: #0b1b3f;
-  --color-marca-2: #13306b;
-  --color-bom: #059669;
-  --color-ruim: #dc2626;
-  --color-alerta: #d97706;
+  --font-sans: var(--font-barlow);
+  --font-titulo: var(--font-barlow-semi);
+  --color-marca: #1a3e9c;
+  --color-marca-2: #14317c;
+  --color-asfalto: #1b2330;
+  --color-faixa: #f7c325;
+  --color-faixa-escura: #b27a00;
+  --color-livre: #35a873;
+  --color-bom: #0b6b43;
+  --color-bom-claro: #e0f2e9;
+  --color-alerta: #8f4f00;
+  --color-alerta-claro: #fdf0d5;
+  --color-ruim: #b3261e;
+  --color-ruim-claro: #fbe6e4;
 }
 
-body {
-  background: #f1f4f9;
-  color: #0f172a;
+@layer base {
+  body {
+    background: #e9edf1;
+    color: var(--color-asfalto);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-marca);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
-.campo {
-  @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-marca-2 focus:ring-2 focus:ring-marca-2/20;
-}
-.rotulo {
-  @apply mb-1 block text-xs font-medium text-slate-600;
-}
-.botao {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-marca px-4 py-2 text-sm font-semibold text-white hover:bg-marca-2 disabled:opacity-60;
-}
-.botao-sec {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60;
-}
-.cartao {
-  @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+@layer components {
+  .campo {
+    /* 16px no celular: abaixo disso o iPhone dá zoom ao tocar. */
+    @apply min-h-11 w-full rounded-md border border-slate-400 bg-white px-3 py-2 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/25 sm:text-[0.9375rem];
+  }
+  .rotulo {
+    @apply mb-1 block text-sm font-semibold text-slate-700;
+  }
+  .botao {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-marca px-4 py-2 font-semibold text-white hover:bg-marca-2 disabled:opacity-60;
+  }
+  .botao-sec {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-slate-400 bg-white px-4 py-2 font-semibold text-asfalto hover:border-asfalto disabled:opacity-60;
+  }
+  .cartao {
+    @apply rounded-lg border border-slate-300 bg-white;
+  }
+  .titulo {
+    @apply font-titulo text-3xl font-bold leading-tight;
+  }
+  .elo {
+    @apply font-semibold text-marca underline underline-offset-4;
+  }
 }

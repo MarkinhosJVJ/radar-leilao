@@ -81,6 +81,10 @@ export type LoteRaioX = {
   comissaoPct?: number | null;
   aceitaParcelamento?: boolean | null;
   fipeValor?: number | null;
+  /** FIPE achada pelo sistema: faixa das versões que servem para o que o lote diz. */
+  fipeAuto?: boolean | null;
+  fipeMinimo?: number | null;
+  fipeMaximo?: number | null;
   processo?: string | null;
   /** Fotos publicadas pelo leiloeiro (lista vazia = nenhuma). */
   fotos?: { url: string }[] | null;

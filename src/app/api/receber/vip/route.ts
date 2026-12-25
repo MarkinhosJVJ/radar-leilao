@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { receberDoNavegador } from "@/lib/coleta";
 import type { LoteColetado } from "@/lib/fontes/coleta";
+import { chaveDeEnvioValida } from "@/lib/seguranca/sessao";
 import { lerLoteVip, urlDoVip, VIP } from "@/lib/fontes/vip";
 
 export const maxDuration = 120;
@@ -30,12 +31,13 @@ export async function POST(req: Request) {
   const origem = req.headers.get("origin");
   if (origem && !ORIGENS.includes(origem)) return Response.json({ mensagem: "Origem não permitida." }, { status: 403 });
 
-  let corpo: { itens?: { url?: unknown; html?: unknown }[] };
+  let corpo: { chave?: unknown; itens?: { url?: unknown; html?: unknown }[] };
   try {
     corpo = JSON.parse(await req.text());
   } catch {
     return Response.json({ mensagem: "Envio inválido." }, { status: 400, headers: h });
   }
+  if (!(await chaveDeEnvioValida(corpo.chave))) return Response.json({ mensagem: "Chave de envio inválida. Pegue o botão de novo em Coletas." }, { status: 401, headers: h });
   const recebidos = (corpo.itens ?? []).slice(0, MAX_ITENS);
   const lotes: LoteColetado[] = [];
   for (const i of recebidos) {

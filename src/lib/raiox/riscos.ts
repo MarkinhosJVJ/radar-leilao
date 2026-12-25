@@ -9,6 +9,8 @@ type Regra = {
   /** Consequência em poucas palavras (card). */
   curto?: string;
   padrao: RegExp;
+  /** Formas que só contam no título e na descrição do lote: o edital pode estar falando de outro lote do mesmo leilão. */
+  padraoLote?: RegExp;
   /** Padrão que, se presente, anula a regra (ex.: "não é sucata"). */
   excecao?: RegExp;
 };
@@ -23,6 +25,8 @@ export const REGRAS_LOTE: Regra[] = [
     detalhe:
       "O lote vende os direitos do devedor (ex.: carro financiado), não o carro livre. Você pode ter que quitar o financiamento para ficar com ele.",
     padrao: /direitos? (do executado|do devedor|aquisitivos?|que o executado|sobre (o |a )?(veiculo|carro|automovel|caminhonete|bem)|decorrentes)/,
+    // Só no plural, para não pegar "lado direito do veículo".
+    padraoLote: /\bdireitos (de aquisicao|(do |da )?(devedora? )?fiduciantes?|(do |da |de )?(o |a |um |uma )?(veiculo|carro|automovel|caminhonete|motocicleta)\b)/,
     excecao: /direitos? \(?quitad/,
   },
   {
@@ -213,7 +217,7 @@ function aplicar(regras: Regra[], texto: string, fonte: Risco["fonte"]): Risco[]
   const out: Risco[] = [];
   for (const r of regras) {
     if (r.excecao && r.excecao.test(texto)) continue;
-    const re = new RegExp(r.padrao.source, "g");
+    const re = new RegExp(fonte === "lote" && r.padraoLote ? `${r.padrao.source}|${r.padraoLote.source}` : r.padrao.source, "g");
     for (const m of texto.matchAll(re)) {
       const antes = texto.slice(Math.max(0, m.index - 45), m.index);
       // Regras que já começam com "sem"/"não" (ex.: "sem chave") não passam pela negação.
@@ -339,6 +343,27 @@ export function riscosDoProcesso(proc: ProcessoRaioX | null, temNumero: boolean,
   out.push(...aplicar(REGRAS_PROCESSO, texto, "processo"));
 
   const sit = normalizar(proc.situacao);
+  const migrou = /migrado para o eproc( em ([\d/]+))?/.exec(sit);
+  if (migrou) {
+    out.push({
+      id: "processo-migrado",
+      nivel: "medio",
+      titulo: "Processo mudou para o eproc",
+      curto: migrou[2] ? `sem notícias aqui desde ${migrou[2]}` : "andamento novo não é lido aqui",
+      detalhe:
+        "O TJSP passou este processo para o eproc, o sistema novo. O que aconteceu depois da mudança não aparece aqui: consulte o número no site do eproc antes do lance.",
+      fonte: "processo",
+    });
+  } else if (/cancelad/.test(sit)) {
+    out.push({
+      id: "processo-cancelado",
+      nivel: "alto",
+      titulo: "Processo aparece como cancelado",
+      curto: "confirme se o leilão vale",
+      detalhe: "O e-SAJ marca este número como cancelado e não achei o motivo nas movimentações. Pergunte ao leiloeiro antes do lance.",
+      fonte: "processo",
+    });
+  }
   if (/suspens|extint|arquivad|baixad/.test(sit)) {
     out.push({
       id: "situacao",
@@ -376,7 +401,10 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       detalhe: "Sem a FIPE não dá para medir o desconto. Vincule o modelo na tabela FIPE.",
       fonte: "valores",
     });
-  } else if (extra) {
+  } else {
+    out.push(...riscosDaFipe(lote, v, cfg));
+  }
+  if (lote.fipeValor && extra) {
     const pct = v.limites?.pctFipe;
     if (pct != null && pct > cfg.extraLimiteUsoPct) {
       out.push({
@@ -397,7 +425,7 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
         fonte: "valores",
       });
     }
-  } else if (v.descontoFipePct != null) {
+  } else if (lote.fipeValor && v.descontoFipePct != null) {
     if (v.descontoFipePct < 0) {
       out.push({
         id: "acima-fipe",
@@ -508,6 +536,41 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       curto: "some transporte e transferência",
       detalhe: "Some transporte e transferência interestadual.",
       fonte: "lote",
+    });
+  }
+  return out;
+}
+
+/** Dá para confiar no valor FIPE usado? */
+function riscosDaFipe(lote: LoteRaioX, v: Valores, cfg: Config): Risco[] {
+  const fipe = lote.fipeValor!;
+  const out: Risco[] = [];
+  // A avaliação foi feita por quem viu o carro: muito abaixo da FIPE = carro ruim ou versão errada.
+  if (lote.tipo !== "extrajudicial" && lote.avaliacao && lote.avaliacao < fipe * 0.5) {
+    out.push({
+      id: "avaliacao-baixa",
+      nivel: "alto",
+      titulo: "Avaliação muito abaixo da FIPE",
+      curto: `${reais(lote.avaliacao)} contra ${reais(fipe)}`,
+      detalhe:
+        "Quem avaliou o carro para o juiz deu menos da metade da FIPE. Ou o carro está em mau estado, ou a versão da FIPE não é a certa. O desconto mostrado pode não existir: confira a versão e o estado do carro.",
+      fonte: "valores",
+    });
+  }
+  const min = lote.fipeMinimo;
+  if (lote.fipeAuto && min && lote.fipeMaximo && lote.fipeMaximo > min * 1.15) {
+    // Com a versão mais barata, o desconto ainda passa do mínimo?
+    const pior = v.custoTotal != null ? ((min - v.custoTotal) / min) * 100 : null;
+    const aguenta = pior != null && pior >= cfg.descontoMinimoPct;
+    out.push({
+      id: aguenta ? "versao-incerta" : "versao-decide",
+      nivel: "medio",
+      titulo: "Versão do carro não confirmada",
+      curto: `FIPE entre ${reais(min)} e ${reais(lote.fipeMaximo)}`,
+      detalhe: aguenta
+        ? "O lote não diz a versão exata. Mesmo com a versão mais barata o desconto continua bom."
+        : "O lote não diz a versão exata e, se for a mais barata, o desconto fica abaixo do seu mínimo. Escolha a versão certa em Valores e datas.",
+      fonte: "valores",
     });
   }
   return out;

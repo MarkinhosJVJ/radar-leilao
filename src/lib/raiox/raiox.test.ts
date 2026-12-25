@@ -214,3 +214,42 @@ describe("direitos sobre o veículo", () => {
     expect(q.map((r) => r.id)).not.toContain("direitos");
   });
 });
+
+describe("dá para confiar na conta", () => {
+  const r = (l: Partial<LoteRaioX>, p: Parameters<typeof raioX>[1] = procOk) => raioX({ ...base, ...l }, p, CONFIG_PADRAO, agora);
+  const ids = (x: ReturnType<typeof r>) => x.riscos.map((i) => i.id);
+
+  it("pega as outras formas de vender só os direitos", () => {
+    for (const titulo of ["Direitos do veículo Chevrolet S10 2013", "DIREITOS VEÍCULO GOL 2010", "Direitos de aquisição sobre o Fiat Uno", "Direitos do devedor fiduciante - Onix"])
+      expect(r({ titulo }).veredito, titulo).toBe("nao_recomendado");
+  });
+
+  it("não confunde lado direito, nem outro lote do mesmo edital", () => {
+    expect(ids(r({ descricao: "Parachoque danificado no lado direito do veículo." }))).not.toContain("direitos");
+    expect(ids(r({ textoEdital: "Lote 001 - direitos do fiduciante - veículo Onix." }))).not.toContain("direitos");
+  });
+
+  it("avaliação menor que metade da FIPE não fica recomendada", () => {
+    const x = r({ avaliacao: 5500, fipeValor: 48876, lanceMinimo2a: 3300 });
+    expect(ids(x)).toContain("avaliacao-baixa");
+    expect(x.veredito).toBe("atencao");
+  });
+
+  it("versão incerta só segura a recomendação quando muda a conta", () => {
+    // Custo total 38.650. Com a versão de 45.000 sobra 14%: abaixo do mínimo de 20%.
+    const decide = r({ fipeAuto: true, fipeMinimo: 45000, fipeMaximo: 80000 });
+    expect(ids(decide)).toContain("versao-decide");
+    expect(decide.veredito).toBe("atencao");
+    const aguenta = r({ fipeAuto: true, fipeMinimo: 60000, fipeMaximo: 80000 });
+    expect(ids(aguenta)).toContain("versao-incerta");
+    expect(aguenta.veredito).toBe("recomendado");
+    expect(ids(r({ fipeAuto: false, fipeMinimo: 45000, fipeMaximo: 80000 })).join()).not.toMatch(/versao/);
+  });
+
+  it("processo que foi para o eproc avisa, sem tratar como leilão cancelado", () => {
+    const x = r({}, { ...procOk, situacao: "Migrado para o eproc em 07/10/2026" });
+    expect(x.riscos.find((i) => i.id === "processo-migrado")?.curto).toContain("07/10/2026");
+    expect(x.veredito).toBe("recomendado");
+    expect(ids(r({}, { ...procOk, situacao: "Cancelado" }))).toContain("processo-cancelado");
+  });
+});

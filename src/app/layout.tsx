@@ -1,49 +1,41 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
+import { Barlow, Barlow_Semi_Condensed } from "next/font/google";
+import { Suspense } from "react";
+import { Navegacao } from "@/components/Navegacao";
 import { BotaoInstalar } from "./botao-instalar";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// Barlow nasceu das placas de carro e de estrada.
+const barlow = Barlow({ variable: "--font-barlow", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
+const barlowSemi = Barlow_Semi_Condensed({ variable: "--font-barlow-semi", subsets: ["latin"], weight: ["600", "700"] });
 
 export const metadata: Metadata = {
-  title: "Radar 2ª Praça · Leilão judicial de carros em SP",
-  description: "Encontre e analise carros em leilão judicial de 2ª praça em São Paulo, com raio-X de edital, processo e custos.",
+  title: { default: "Radar 2ª Praça", template: "%s | Radar 2ª Praça" },
+  description: "Carros em leilão em São Paulo, com raio-X de edital, processo e custos.",
   applicationName: "Radar 2ª Praça",
-  appleWebApp: { capable: true, title: "Radar 2ª", statusBarStyle: "black" },
+  appleWebApp: { capable: true, title: "Radar 2ª", statusBarStyle: "default" },
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b1b3f",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="pt-BR" className={`${barlow.variable} ${barlowSemi.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
-        <header className="bg-marca text-white">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-            <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-sm">2ª</span>
-              Radar 2ª Praça
-            </Link>
-            <nav className="flex flex-wrap gap-1 text-sm">
-              <Link href="/" className="rounded-md px-3 py-1.5 hover:bg-white/10">Judicial</Link>
-              <Link href="/banco-e-frota" className="rounded-md px-3 py-1.5 hover:bg-white/10">Banco e frota</Link>
-              <Link href="/favoritos" className="rounded-md px-3 py-1.5 hover:bg-white/10">★ Favoritos</Link>
-              <Link href="/coletas" className="rounded-md px-3 py-1.5 hover:bg-white/10">Coletas</Link>
-              <Link href="/importar" className="rounded-md px-3 py-1.5 hover:bg-white/10">Adicionar lote</Link>
-              <Link href="/config" className="rounded-md px-3 py-1.5 hover:bg-white/10">Configurações</Link>
-            </nav>
+        <Suspense fallback={<div className="h-14 border-b border-slate-300/70 bg-white sm:h-16" />}>
+          <Navegacao>
             <BotaoInstalar />
-          </div>
-        </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
-        <footer className="mx-auto w-full max-w-6xl px-4 py-6 text-xs text-slate-500">
-          Ferramenta de apoio à decisão. O raio-X automático não substitui a leitura do edital e do processo.
+          </Navegacao>
+        </Suspense>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-5 sm:px-4 sm:py-7">{children}</main>
+        <footer className="mx-auto w-full max-w-6xl px-4 pb-24 pt-4 text-sm text-slate-600 md:pb-8">
+          O raio-X automático ajuda a decidir, mas não substitui ler o edital e o processo.
         </footer>
       </body>
     </html>

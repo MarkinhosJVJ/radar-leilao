@@ -11,7 +11,7 @@ const CAMPOS: { k: keyof Config; rotulo: string; ajuda: string; grupo: string }[
   { k: "desconto1aPracaPct", rotulo: "1ª praça: desconto mínimo para aparecer (%)", ajuda: "Lote em 1ª praça aparece no radar com pelo menos este desconto sobre a FIPE. Se a 2ª praça já tem lance mínimo, o desconto é medido sobre ele. 2ª praça, praça única e lotes ainda sem FIPE aparecem sempre.", grupo: "Critérios" },
   { k: "vendaPctFipe", rotulo: "Revenda: quanto da FIPE você consegue (%)", ajuda: "Carro de leilão costuma vender entre 80% e 90% da FIPE.", grupo: "Critérios" },
   { k: "comissaoPct", rotulo: "Comissão do leiloeiro (%)", ajuda: "Padrão do TJSP: 5% sobre o lance.", grupo: "Custos" },
-  { k: "custoRemocao", rotulo: "Remoção / guincho (R$)", ajuda: "Estimativa para tirar o carro do pátio.", grupo: "Custos" },
+  { k: "custoRemocao", rotulo: "Guincho (R$)", ajuda: "Estimativa para tirar o carro do pátio.", grupo: "Custos" },
   { k: "custoTransferencia", rotulo: "Transferência + vistoria (R$)", ajuda: "Taxas do Detran-SP e vistoria.", grupo: "Custos" },
   { k: "custoPreparacao", rotulo: "Preparação para revenda (R$)", ajuda: "Limpeza, pneus, pequenos reparos.", grupo: "Custos" },
   { k: "extraLimiteRevendaPct", rotulo: "Para revender: custo total até (% da FIPE)", ajuda: "Define o lance máximo para revenda.", grupo: "Banco e frota" },
@@ -29,20 +29,20 @@ export function FormConfig({ cfg }: { cfg: Config }) {
   return (
     <form action={acao} className="space-y-6">
       {grupos.map((g) => (
-        <fieldset key={g} className="cartao grid gap-4 p-5 sm:grid-cols-2">
-          <legend className="px-1 font-semibold">{g}</legend>
+        <fieldset key={g} className="cartao grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+          <legend className="float-left font-titulo text-xl font-bold sm:col-span-2">{g}</legend>
           {CAMPOS.filter((c) => c.grupo === g).map((c) => (
             <div key={c.k}>
               <label className="rotulo" htmlFor={c.k}>{c.rotulo}</label>
               <input id={c.k} name={c.k} inputMode="decimal" defaultValue={cfg[c.k]} className="campo" />
-              <p className="mt-1 text-xs text-slate-500">{c.ajuda}</p>
+              <p className="mt-1 text-sm text-slate-600">{c.ajuda}</p>
             </div>
           ))}
         </fieldset>
       ))}
-      {estado?.erro && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{estado.erro}</p>}
-      {estado?.ok && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{estado.ok}</p>}
-      <BotaoEnviar>Salvar configurações</BotaoEnviar>
+      {estado?.erro && <p className="rounded-md bg-ruim-claro p-3 text-ruim">{estado.erro}</p>}
+      {estado?.ok && <p className="rounded-md bg-bom-claro p-3 text-bom">{estado.ok}</p>}
+      <BotaoEnviar>Salvar ajustes</BotaoEnviar>
     </form>
   );
 }

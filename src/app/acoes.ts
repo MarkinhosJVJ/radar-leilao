@@ -20,6 +20,7 @@ import type { AjustesLote, ItemConferencia, NovoLote } from "@/lib/db/schema";
 import { dinheiro, extrairDoTexto } from "@/lib/importar/extrair";
 import { importarDeUrl } from "@/lib/importar/url";
 import { CONFIG_PADRAO, type Config } from "@/lib/raiox";
+import { exigirSessao } from "@/lib/seguranca/sessao";
 
 export type EstadoForm = { erro?: string; ok?: string } | undefined;
 
@@ -54,6 +55,7 @@ async function aposCriar(id: number, processo?: string | null) {
 }
 
 export async function importarTexto(_: EstadoForm, f: FormData): Promise<EstadoForm> {
+  await exigirSessao();
   const texto = txt(f, "texto");
   if (!texto) return { erro: "Cole o texto do lote." };
   const edital = txt(f, "edital");
@@ -72,6 +74,7 @@ export async function importarTexto(_: EstadoForm, f: FormData): Promise<EstadoF
 }
 
 export async function importarUrl(_: EstadoForm, f: FormData): Promise<EstadoForm> {
+  await exigirSessao();
   const url = txt(f, "url");
   if (!url || !/^https?:\/\//.test(url)) return { erro: "Cole o link completo do lote (começando com https://)." };
   let r;
@@ -92,6 +95,7 @@ export async function importarUrl(_: EstadoForm, f: FormData): Promise<EstadoFor
 }
 
 export async function salvarDadosLote(id: number, f: FormData) {
+  await exigirSessao();
   const dados: Partial<NovoLote> = {
     titulo: txt(f, "titulo") ?? "Lote sem título",
     marca: txt(f, "marca"),
@@ -125,6 +129,13 @@ export async function salvarDadosLote(id: number, f: FormData) {
   const fipe = num(f, "fipeValor");
   dados.fipeValor = fipe;
   if (fipe == null) dados.fipeCodigo = null;
+  const antes = (await obterLote(id))?.lote;
+  if (antes) {
+    // Valor digitado por você não é trocado pela atualização mensal.
+    if (fipe != null && fipe !== antes.fipeValor) Object.assign(dados, { fipeAuto: false, fipeMinimo: null, fipeMaximo: null });
+    // Corrigiu o carro: a FIPE achada pelo sistema é procurada de novo.
+    else if (antes.fipeAuto && (["marca", "modelo", "anoModelo", "anoFabricacao"] as const).some((k) => dados[k] !== antes[k])) dados.fipeTentadaEm = null;
+  }
   await atualizarLote(id, dados);
   if (dados.processo) await atualizarProcesso(dados.processo).catch(() => null);
   revalidatePath(`/lote/${id}`);
@@ -132,6 +143,7 @@ export async function salvarDadosLote(id: number, f: FormData) {
 }
 
 export async function salvarAjustes(id: number, f: FormData) {
+  await exigirSessao();
   const ajustes: AjustesLote = {};
   const lance = num(f, "lancePretendido");
   if (lance) ajustes.lancePretendido = lance;
@@ -149,6 +161,7 @@ export async function salvarAjustes(id: number, f: FormData) {
 }
 
 export async function atualizarProcessoDoLote(id: number) {
+  await exigirSessao();
   const r = await obterLote(id);
   if (r?.lote.processo) await atualizarProcesso(r.lote.processo);
   revalidatePath(`/lote/${id}`);
@@ -159,12 +172,15 @@ export async function definirFipe(
   id: number,
   v: { valor: number; codigoFipe: string; modelo: string; mesReferencia: string },
 ) {
+  await exigirSessao();
   await atualizarLote(id, {
     fipeValor: v.valor,
     fipeCodigo: v.codigoFipe,
     fipeModelo: v.modelo,
     fipeReferencia: v.mesReferencia,
     fipeAuto: false,
+    fipeMinimo: null,
+    fipeMaximo: null,
   });
   revalidatePath(`/lote/${id}`);
   revalidatePath("/");
@@ -172,23 +188,27 @@ export async function definirFipe(
 
 /** Recebe o valor final (e não "inverta"), para dois toques seguidos não se atropelarem. */
 export async function marcarFavorito(id: number, favorito: boolean) {
+  await exigirSessao();
   await atualizarLote(id, { favorito: favorito === true });
   for (const p of [`/lote/${id}`, "/", "/banco-e-frota", "/favoritos"]) revalidatePath(p);
 }
 
 export async function salvarChecklist(id: number, itens: ItemConferencia[], conferido: boolean) {
+  await exigirSessao();
   await salvarConferencia(id, itens, conferido);
   revalidatePath(`/lote/${id}`);
   revalidatePath("/");
 }
 
 export async function apagarLote(id: number) {
+  await exigirSessao();
   await excluirLote(id);
   revalidatePath("/");
   redirect("/");
 }
 
 export async function salvarConfiguracoes(_: EstadoForm, f: FormData): Promise<EstadoForm> {
+  await exigirSessao();
   const atual = await getConfig();
   const novo = { ...atual };
   for (const k of Object.keys(CONFIG_PADRAO) as (keyof Config)[]) {
@@ -204,6 +224,7 @@ export async function salvarConfiguracoes(_: EstadoForm, f: FormData): Promise<E
 
 /** Botão da aba "Banco e frota": busca só essas fontes (cabe no tempo da função). */
 export async function buscarBancoEFrota() {
+  await exigirSessao();
   after(() =>
     varrer({ fontes: ["extra"], prazoMs: 270_000, log: (m) => console.log(`[coleta] ${m}`) })
       .then(() => revalidatePath("/", "layout"))
@@ -214,6 +235,7 @@ export async function buscarBancoEFrota() {
 
 /** Botão "Buscar agora": dispara a varredura em segundo plano e abre a tela de status. */
 export async function buscarAgora() {
+  await exigirSessao();
   after(() =>
     varrer({ log: (m) => console.log(`[coleta] ${m}`) })
       .then(() => revalidatePath("/", "layout"))

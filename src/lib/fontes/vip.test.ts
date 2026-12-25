@@ -50,7 +50,7 @@ describe("Leilão VIP", () => {
   });
 
   it("monta o favorito como javascript válido", () => {
-    const s = scriptVip("https://radar.exemplo");
+    const s = scriptVip("https://radar.exemplo", "chave-de-teste");
     expect(s.startsWith("javascript:")).toBe(true);
     expect(() => new Function(decodeURIComponent(s.slice("javascript:".length)))).not.toThrow();
   });

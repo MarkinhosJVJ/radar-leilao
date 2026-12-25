@@ -1,12 +1,13 @@
 import "server-only";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { getDb, type DB } from "@/lib/db";
-import { coletas, fipeCache, leiloeiros, lotes, processos, type Coleta, type Lote, type NovoLote } from "@/lib/db/schema";
+import { coletas, conferencias, fipeCache, leiloeiros, lotes, processos, type Coleta, type Lote, type NovoLote } from "@/lib/db/schema";
 import { CONECTORES, GRUPOS, type Conector, type LoteColetado, type Resumo } from "@/lib/fontes/coleta";
 import { definidos, ehCarro } from "@/lib/fontes/coleta/util";
 import { ehTJSP, extrairNumeroCNJ } from "@/lib/fontes/esaj";
 import { limitarConsultasFipe, SemOrcamentoFipe, usarCacheFipe } from "@/lib/fontes/fipe";
 import { fipeAutomatica } from "@/lib/fontes/fipe-auto";
+import { ehNovaRodada, trocarRodada } from "@/lib/rodada";
 import { lerEdital } from "@/lib/fontes/edital";
 import { atualizarProcesso } from "@/lib/dados";
 
@@ -274,6 +275,15 @@ async function gravar(db: DB, c: Conector, fonteId: number, d: LoteColetado): Pr
 
   // O mesmo carro já veio de outra fonte? (mesmo chassi ou placa)
   const outro = atual ? undefined : await mesmoVeiculo(db, k.chassi, k.placa);
+  const antigo = atual ?? outro;
+  // O carro não vendeu e voltou em outro leilão (às vezes com outro número ou em outro site):
+  // o mesmo lote passa a mostrar o leilão novo, com o favorito e as anotações.
+  if (antigo && ehNovaRodada(antigo, dados)) {
+    await db.update(lotes).set(trocarRodada(antigo, mesclar(antigo, dados), dados)).where(eq(lotes.id, antigo.id));
+    // A conferência era do edital anterior.
+    await db.update(conferencias).set({ conferidoPorHumano: false }).where(eq(conferencias.loteId, antigo.id));
+    return "atualizado";
+  }
   if (outro) {
     // Agregador não sobrescreve o site do leiloeiro; o site do leiloeiro assume o lote do agregador.
     if (c.slug === "publicjud" || outro.fonte !== "publicjud") return "ignorado";
@@ -354,14 +364,24 @@ export async function completarEditais(db: DB, limite: number, fim: number, log:
 async function completarFipe(db: DB, limite: number, fim: number, log: (s: string) => void) {
   usarCacheFipe(cacheNoBanco(db));
   limitarConsultasFipe(limite);
-  // Lote sem FIPE nunca é descartado: tenta de novo todo dia (a busca vai melhorando e a FIPE muda).
+  const mes = inicioDoMes();
+  // Lote sem FIPE nunca é descartado: tenta de novo todo dia (a busca vai melhorando).
+  // As achadas pelo sistema são refeitas todo mês, nos leilões abertos; a que a pessoa escolheu fica como está.
   const ontem = new Date(Date.now() - 20 * HORA);
   const pendentes = await db
     .select()
     .from(lotes)
     .where(
       and(
-        isNull(lotes.fipeValor),
+        or(
+          isNull(lotes.fipeValor),
+          and(
+            eq(lotes.fipeAuto, true),
+            eq(lotes.situacao, "aberto"),
+            or(isNull(lotes.fipeTentadaEm), lt(lotes.fipeTentadaEm, mes)),
+            or(isNull(lotes.data2aPraca), gt(lotes.data2aPraca, new Date())),
+          ),
+        ),
         isNotNull(lotes.marca),
         isNotNull(lotes.modelo),
         // O ano pode vir do título, do texto ou do chassi.
@@ -369,7 +389,7 @@ async function completarFipe(db: DB, limite: number, fim: number, log: (s: strin
         or(isNull(lotes.fipeTentadaEm), lt(lotes.fipeTentadaEm, ontem)),
       ),
     )
-    .orderBy(desc(lotes.criadoEm))
+    .orderBy(sql`${lotes.fipeValor} is not null`, desc(lotes.criadoEm))
     .limit(80);
   let achados = 0;
   for (const l of pendentes) {
@@ -382,6 +402,8 @@ async function completarFipe(db: DB, limite: number, fim: number, log: (s: strin
           v
             ? {
                 fipeValor: v.valor,
+                fipeMinimo: v.minimo,
+                fipeMaximo: v.maximo,
                 fipeCodigo: v.codigoFipe,
                 // Avisa quando a FIPE é de um ano vizinho (o ano exato não existe na tabela).
                 fipeModelo: l.anoModelo && v.anoModelo !== l.anoModelo ? `${v.modelo} · ano ${v.anoModelo} (aproximado)` : v.modelo,
@@ -404,14 +426,22 @@ async function completarFipe(db: DB, limite: number, fim: number, log: (s: strin
   return achados;
 }
 
+/** Começo do mês atual em São Paulo: a FIPE publica uma tabela nova todo mês. */
+export function inicioDoMes(agora = new Date()): Date {
+  const [a, m] = agora.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).split("-");
+  return new Date(`${a}-${m}-01T00:00:00-03:00`);
+}
+
 function cacheNoBanco(db: DB) {
   return {
     async ler(chave: string) {
       const [r] = await db.select().from(fipeCache).where(eq(fipeCache.chave, chave));
       if (!r) return undefined;
       // Valores mudam todo mês; listas de modelos/anos, raramente.
-      const validade = /\/anos\/[^/]+$/.test(chave) ? 25 * 24 * HORA : 60 * 24 * HORA;
-      return Date.now() - r.atualizadoEm.getTime() < validade ? r.dados : undefined;
+      const vale = /\/anos\/[^/]+$/.test(chave)
+        ? r.atualizadoEm >= inicioDoMes()
+        : Date.now() - r.atualizadoEm.getTime() < 60 * 24 * HORA;
+      return vale ? r.dados : undefined;
     },
     async gravar(chave: string, dados: unknown) {
       await db

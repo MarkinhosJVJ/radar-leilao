@@ -1,4 +1,6 @@
-import { connection } from "next/server";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { chaveDeEnvio, exigirSessao } from "@/lib/seguranca/sessao";
 import { buscarAgora } from "@/app/acoes";
 import { AtualizaSozinho } from "@/components/AtualizaSozinho";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
@@ -9,10 +11,10 @@ import { VIP } from "@/lib/fontes/vip";
 import { dataBR } from "@/lib/formato";
 
 const STATUS = {
-  rodando: { txt: "Buscando…", cor: "bg-sky-100 text-sky-800" },
-  ok: { txt: "OK", cor: "bg-emerald-100 text-emerald-800" },
-  parcial: { txt: "Parcial", cor: "bg-amber-100 text-amber-800" },
-  erro: { txt: "Erro", cor: "bg-rose-100 text-rose-800" },
+  rodando: { txt: "Buscando…", cor: "bg-marca/10 text-marca" },
+  ok: { txt: "Certo", cor: "bg-bom-claro text-bom" },
+  parcial: { txt: "Parcial", cor: "bg-alerta-claro text-alerta" },
+  erro: { txt: "Erro", cor: "bg-ruim-claro text-ruim" },
 } as const;
 
 const BUSCA_VIP =
@@ -32,8 +34,10 @@ const BLOQUEADOS = [
   "GPAI",
 ];
 
+export const metadata: Metadata = { title: "Buscas" };
+
 export default async function Coletas({ searchParams }: PageProps<"/coletas">) {
-  await connection();
+  await exigirSessao();
   const sp = await searchParams;
   const historico = await ultimasColetas(60);
   const porFonte = await contarLotesPorFonte();
@@ -43,44 +47,46 @@ export default async function Coletas({ searchParams }: PageProps<"/coletas">) {
   return (
     <div className="space-y-6">
       <AtualizaSozinho ativo={rodando || !!sp.iniciada} />
-      <section className="flex flex-wrap items-end justify-between gap-4">
+      <section className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Busca automática</h1>
-          <p className="text-sm text-slate-600">
-            O sistema visita os leiloeiros a cada {intervalo}h, grava os carros judiciais, de banco e de frota, consulta o processo no e-SAJ
-            e procura a FIPE. Você só consulta o radar.
+          <h1 className="titulo">Buscas</h1>
+          <p className="max-w-2xl text-slate-600">
+            O Radar visita os leiloeiros a cada {intervalo} horas, consulta os processos e procura a FIPE sozinho.
           </p>
         </div>
-        <form action={buscarAgora}>
-          <BotaoEnviar carregando="Iniciando…">{rodando ? "Buscando…" : "Buscar agora"}</BotaoEnviar>
-        </form>
+        <div className="flex flex-wrap gap-2">
+          <form action={buscarAgora}>
+            <BotaoEnviar carregando="Iniciando…">{rodando ? "Buscando…" : "Buscar agora"}</BotaoEnviar>
+          </form>
+          <Link href="/importar" className="botao-sec">Adicionar carro</Link>
+        </div>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {CONECTORES.map((c) => {
-          const u = historico.find((h) => h.fonte === c.slug);
-          const st = u ? STATUS[u.status as keyof typeof STATUS] ?? STATUS.erro : null;
-          return (
-            <div key={c.slug} className="cartao space-y-2 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-semibold">{c.nome}</h2>
-                {st && <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${st.cor}`}>{st.txt}</span>}
-              </div>
-              <p className="text-2xl font-bold">{porFonte[c.slug] ?? 0}</p>
-              <p className="text-xs text-slate-500">lotes abertos no radar</p>
-              <p className="text-xs text-slate-600">
-                {u ? `Última busca ${dataBR(u.inicio, true)} · ${u.novos} novos` : "Ainda não buscado"}
-              </p>
-            </div>
-          );
-        })}
+      <section className="cartao min-w-0 p-4" aria-labelledby="fontes">
+        <h2 id="fontes" className="font-titulo text-xl font-bold">Carros abertos por fonte</h2>
+        <ul className="mt-2 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+          {CONECTORES.map((c) => {
+            const u = historico.find((h) => h.fonte === c.slug);
+            const st = u ? STATUS[u.status as keyof typeof STATUS] ?? STATUS.erro : null;
+            return (
+              <li key={c.slug} className="flex items-center gap-3 border-t border-slate-200 py-2.5">
+                <span className="w-10 text-right font-titulo text-2xl font-bold">{porFonte[c.slug] ?? 0}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{c.nome}</span>
+                  <span className="block text-sm text-slate-600">{u ? `${dataBR(u.inicio, true)}, ${u.novos} novos` : "Ainda não buscado"}</span>
+                </span>
+                {st && <span className={`rounded-sm px-2 py-0.5 text-sm font-semibold ${st.cor}`}>{st.txt}</span>}
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       <section className="cartao overflow-x-auto p-4">
-        <h2 className="mb-3 font-semibold">Histórico</h2>
+        <h2 className="mb-2 font-titulo text-xl font-bold">Histórico</h2>
         {historico.length ? (
           <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-500">
+            <thead className="text-slate-600">
               <tr>
                 <th className="py-1 pr-3">Quando</th>
                 <th className="pr-3">Fonte</th>
@@ -95,18 +101,18 @@ export default async function Coletas({ searchParams }: PageProps<"/coletas">) {
               {historico.map((h) => {
                 const st = STATUS[h.status as keyof typeof STATUS] ?? STATUS.erro;
                 return (
-                  <tr key={h.id} className="border-t border-slate-100 align-top">
+                  <tr key={h.id} className="border-t border-slate-200 align-top">
                     <td className="py-1.5 pr-3 whitespace-nowrap">{dataBR(h.inicio, true)}</td>
                     <td className="pr-3">{CONECTORES.find((c) => c.slug === h.fonte)?.nome ?? (h.fonte === VIP.slug ? VIP.nome : h.fonte)}</td>
                     <td className="pr-3">
-                      <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${st.cor}`}>{st.txt}</span>
+                      <span className={`rounded-sm px-2 py-0.5 font-semibold ${st.cor}`}>{st.txt}</span>
                     </td>
                     <td className="pr-3 text-right">{h.encontrados}</td>
                     <td className="pr-3 text-right">{h.novos}</td>
                     <td className="pr-3 text-right">{h.atualizados}</td>
-                    <td className="max-w-md text-xs text-slate-600">
+                    <td className="min-w-56 max-w-md text-slate-600">
                       {h.status === "parcial" && !h.erros.length && "Muitos lotes: o resto entra na próxima busca. "}
-                      {h.erros.slice(0, 3).join(" · ")}
+                      {h.erros.slice(0, 3).join("; ")}
                     </td>
                   </tr>
                 );
@@ -118,25 +124,25 @@ export default async function Coletas({ searchParams }: PageProps<"/coletas">) {
         )}
       </section>
 
-      <section className="cartao space-y-2 p-4 text-sm text-slate-600">
-        <h2 className="font-semibold text-slate-900">Leilão VIP (pelo seu navegador)</h2>
+      <section className="cartao space-y-2 p-4 text-slate-700">
+        <h2 className="font-titulo text-xl font-bold text-asfalto">Leilão VIP (pelo seu navegador)</h2>
         <p>
           O Leilão VIP barra a busca automática. Para trazer os carros de lá: arraste o botão abaixo para a barra de
           favoritos (uma vez só). Depois, abra a{" "}
-          <a className="underline" href={BUSCA_VIP} target="_blank" rel="noreferrer">
+          <a className="elo" href={BUSCA_VIP} target="_blank" rel="noreferrer">
             busca de carros judiciais de SP no Leilão VIP
           </a>{" "}
           e clique no favorito. Ele lê os lotes da página e manda para o radar, que grava, busca a FIPE e o processo.
           Vale repetir uma vez por semana.
         </p>
-        <FavoritoVip />
+        <FavoritoVip chave={await chaveDeEnvio()} />
       </section>
 
-      <section className="cartao space-y-1 p-4 text-sm text-slate-600">
-        <h2 className="font-semibold text-slate-900">Sites que bloqueiam busca automática</h2>
+      <section className="cartao space-y-1 p-4 text-slate-700">
+        <h2 className="font-titulo text-xl font-bold text-asfalto">Sites que bloqueiam busca automática</h2>
         <p>
           {BLOQUEADOS.join(", ")}. Os lotes desses leiloeiros que aparecem nos editais do TJSP (Publicjud) entram assim
-          mesmo; para os demais, cole o link em “Adicionar lote”.
+          mesmo; para os demais, cole o link em “Adicionar carro”.
         </p>
       </section>
     </div>
