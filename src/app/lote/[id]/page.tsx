@@ -2,8 +2,9 @@ import { motivosPrincipais } from "@/components/CardLote";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { alternarFavorito, apagarLote, atualizarProcessoDoLote, salvarAjustes, salvarDadosLote } from "@/app/acoes";
+import { apagarLote, atualizarProcessoDoLote, salvarAjustes, salvarDadosLote } from "@/app/acoes";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
+import { BotaoFavorito } from "@/components/BotaoFavorito";
 import { Checklist } from "@/components/Checklist";
 import { FipePicker } from "@/components/FipePicker";
 import { COR_NIVEL, ROTULO_NIVEL, Veredito } from "@/components/Veredito";
@@ -49,11 +50,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
               </p>
               {extra && lote.comitente && <p className="mt-1 text-sm text-slate-600">Vendido por {lote.comitente}</p>}
             </div>
-            <form action={alternarFavorito.bind(null, lote.id)}>
-              <button className="text-2xl" title={lote.favorito ? "Tirar dos favoritos" : "Favoritar"} aria-label="Favoritar">
-                {lote.favorito ? "★" : "☆"}
-              </button>
-            </form>
+            <BotaoFavorito id={lote.id} favorito={lote.favorito} titulo={lote.titulo} className="relative" />
           </div>
           <Veredito
             v={raiox.veredito}

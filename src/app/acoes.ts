@@ -170,12 +170,10 @@ export async function definirFipe(
   revalidatePath("/");
 }
 
-export async function alternarFavorito(id: number) {
-  const r = await obterLote(id);
-  if (!r) return;
-  await atualizarLote(id, { favorito: !r.lote.favorito });
-  revalidatePath(`/lote/${id}`);
-  revalidatePath("/");
+/** Recebe o valor final (e não "inverta"), para dois toques seguidos não se atropelarem. */
+export async function marcarFavorito(id: number, favorito: boolean) {
+  await atualizarLote(id, { favorito: favorito === true });
+  for (const p of [`/lote/${id}`, "/", "/banco-e-frota", "/favoritos"]) revalidatePath(p);
 }
 
 export async function salvarChecklist(id: number, itens: ItemConferencia[], conferido: boolean) {

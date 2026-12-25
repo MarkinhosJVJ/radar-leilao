@@ -33,6 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <nav className="flex flex-wrap gap-1 text-sm">
               <Link href="/" className="rounded-md px-3 py-1.5 hover:bg-white/10">Judicial</Link>
               <Link href="/banco-e-frota" className="rounded-md px-3 py-1.5 hover:bg-white/10">Banco e frota</Link>
+              <Link href="/favoritos" className="rounded-md px-3 py-1.5 hover:bg-white/10">★ Favoritos</Link>
               <Link href="/coletas" className="rounded-md px-3 py-1.5 hover:bg-white/10">Coletas</Link>
               <Link href="/importar" className="rounded-md px-3 py-1.5 hover:bg-white/10">Adicionar lote</Link>
               <Link href="/config" className="rounded-md px-3 py-1.5 hover:bg-white/10">Configurações</Link>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONFIG_PADRAO } from "@/lib/raiox";
-import { alternar, aplicarFiltros, diaSP, horaSP, lerFiltros, opcoesDosFiltros, ordenar, proximoLeilao, rotuloDia, SEM_INFO, somarDias, urlFiltros, type LoteComRaioX } from "./filtros";
+import { alternar, aplicarFiltros, diaSP, horaSP, lerFiltros, opcoesDosFiltros, ordenar, proximoLeilao, rotuloDia, SEM_INFO, separarFavoritos, somarDias, urlFiltros, type LoteComRaioX } from "./filtros";
 
 function item(id: number, veredito: string, leiloeiro: string | null, cidade: string | null, extra: { custo?: number; desconto?: number; ano?: number } = {}): LoteComRaioX {
   return {
@@ -144,5 +144,24 @@ describe("dia do leilão", () => {
 
   it("ordena por quem encerra antes", () => {
     expect(ordenar(lotes, "data").map((i) => i.lote.id)).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe("separarFavoritos", () => {
+  const com = (id: number, praca: string, data: string): LoteComRaioX => {
+    const i = item(id, "atencao", null, null);
+    Object.assign(i.lote, { data2aPraca: new Date(data) });
+    Object.assign(i.raiox.valores, { praca });
+    return i;
+  };
+  it("abertos do mais próximo ao mais distante, encerrados do mais recente ao mais antigo", () => {
+    const r = separarFavoritos([
+      com(1, "2a", "2026-12-30T12:00:00Z"),
+      com(2, "encerrado", "2026-12-01T12:00:00Z"),
+      com(3, "2a", "2026-12-28T12:00:00Z"),
+      com(4, "encerrado", "2026-12-20T12:00:00Z"),
+    ]);
+    expect(r.abertos.map((i) => i.lote.id)).toEqual([3, 1]);
+    expect(r.encerrados.map((i) => i.lote.id)).toEqual([4, 2]);
   });
 });

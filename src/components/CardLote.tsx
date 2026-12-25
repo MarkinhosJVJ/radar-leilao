@@ -3,6 +3,7 @@ import type { LoteComRaioX } from "@/lib/dados";
 import { dataDoPreco, precoDa2aPraca, type Risco, type Valores } from "@/lib/raiox";
 import { brl, dataBR, pct } from "@/lib/formato";
 import { diaSP, horaSP, rotuloDia } from "@/lib/filtros-url";
+import { BotaoFavorito } from "./BotaoFavorito";
 import { Veredito } from "./Veredito";
 
 const PRACA = { "1a": "1ª praça", "2a": "2ª praça", encerrado: "Encerrado", indefinida: "Praça ?" } as const;
@@ -27,7 +28,8 @@ export function CardLote({ item }: { item: LoteComRaioX }) {
   const motivos = motivosPrincipais(raiox.riscos.filter((r) => r.id !== "debitos-arrematante"));
   const principal = raiox.riscos.find((r) => r.nivel === "critico");
   return (
-    <div className="cartao group flex flex-col overflow-hidden transition hover:shadow-md">
+    <div className="cartao group relative flex flex-col overflow-hidden transition hover:shadow-md">
+      <div className="relative">
       <Link href={`/lote/${lote.id}`} className="relative block aspect-[16/9] bg-slate-200">
         {foto ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -50,8 +52,9 @@ export function CardLote({ item }: { item: LoteComRaioX }) {
         {item.novo && (
           <span className="absolute bottom-2 left-2 rounded bg-bom px-1.5 py-0.5 text-[10px] font-bold text-white">NOVO</span>
         )}
-        {lote.favorito && <span className="absolute bottom-2 right-2 text-lg">★</span>}
       </Link>
+      <BotaoFavorito id={lote.id} favorito={lote.favorito} titulo={lote.titulo} className="absolute bottom-2 right-2" />
+      </div>
       <div className="flex flex-1 flex-col gap-3 p-4">
         <Link href={`/lote/${lote.id}`}>
           <h3 className="line-clamp-2 font-semibold group-hover:text-marca-2">{lote.titulo}</h3>

@@ -72,6 +72,16 @@ export function ordenar(itens: LoteComRaioX[], ordem = "nota"): LoteComRaioX[] {
   return [...itens].sort(ordens[ordem] ?? ordens.nota);
 }
 
+/** Favoritos em dois grupos, cada um do leilão mais próximo para o mais distante (encerrados: o mais recente antes). */
+export function separarFavoritos(itens: LoteComRaioX[]): { abertos: LoteComRaioX[]; encerrados: LoteComRaioX[] } {
+  const fim = (i: LoteComRaioX) => (i.lote.data2aPraca ?? i.lote.data1aPraca)?.getTime() ?? 0;
+  const encerrado = (i: LoteComRaioX) => i.raiox.valores.praca === "encerrado";
+  return {
+    abertos: ordenar(itens.filter((i) => !encerrado(i)), "data"),
+    encerrados: itens.filter(encerrado).sort((a, b) => fim(b) - fim(a)),
+  };
+}
+
 const ROTULO_VEREDITO: Record<string, string> = {
   recomendado: "Recomendado",
   atencao: "Atenção",
