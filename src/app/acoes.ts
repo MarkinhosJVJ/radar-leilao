@@ -20,6 +20,7 @@ import type { AjustesLote, ItemConferencia, NovoLote } from "@/lib/db/schema";
 import { dinheiro, extrairDoTexto } from "@/lib/importar/extrair";
 import { importarDeUrl } from "@/lib/importar/url";
 import { CONFIG_PADRAO, type Config } from "@/lib/raiox";
+import { lerReais } from "@/lib/raiox/lance";
 import { exigirSessao } from "@/lib/seguranca/sessao";
 
 export type EstadoForm = { erro?: string; ok?: string } | undefined;
@@ -145,16 +146,22 @@ export async function salvarDadosLote(id: number, f: FormData) {
 export async function salvarAjustes(id: number, f: FormData) {
   await exigirSessao();
   const ajustes: AjustesLote = {};
-  const lance = num(f, "lancePretendido");
+  // A mesma leitura da tela: "12.500" é doze mil e quinhentos.
+  const reais = (k: string) => lerReais(txt(f, k) ?? "");
+  const lance = reais("lancePretendido");
   if (lance) ajustes.lancePretendido = lance;
-  const deb = num(f, "debitos");
+  const deb = reais("debitos");
   if (deb != null) ajustes.debitos = deb;
   const ficam = tri(f, "debitosFicam");
   if (ficam != null) ajustes.debitosFicam = ficam;
-  const rem = num(f, "remocao");
+  const rem = reais("remocao");
   if (rem != null) ajustes.remocao = rem;
-  const venda = num(f, "vendaEstimada");
+  const venda = reais("vendaEstimada");
   if (venda) ajustes.vendaEstimada = venda;
+  const consertos = reais("consertos");
+  if (consertos != null) ajustes.consertos = consertos;
+  const lucro = num(f, "lucroPct");
+  if (lucro != null) ajustes.lucroPct = Math.min(100, Math.max(0, lucro));
   await atualizarLote(id, { ajustes });
   revalidatePath(`/lote/${id}`);
   revalidatePath("/");

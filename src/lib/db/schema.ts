@@ -8,6 +8,7 @@ import {
   timestamp,
   jsonb,
   uniqueIndex,
+  index,
 } from "drizzle-orm/pg-core";
 
 /** Leiloeiro / site de leilão de onde vêm os lotes. */
@@ -37,6 +38,10 @@ export type AjustesLote = {
   vendaEstimada?: number;
   /** Lance que a pessoa pretende dar (simulação). */
   lancePretendido?: number;
+  /** Conserto orçado, no lugar da reserva padrão. */
+  consertos?: number;
+  /** Lucro desejado neste carro (% sobre o gasto total). */
+  lucroPct?: number;
 };
 
 /** Um lote (veículo) em leilão. Valores em reais (numeric). */
@@ -250,6 +255,40 @@ export const segredos = pgTable("segredos", {
   nome: text("nome").primaryKey(),
   valor: text("valor").notNull(),
   criadoEm: timestamp("criado_em").notNull().defaultNow(),
+});
+
+/** Cada lance diferente que a busca viu, para saber por quanto carros parecidos têm saído. */
+export const lances = pgTable(
+  "lances",
+  {
+    id: serial("id").primaryKey(),
+    loteId: integer("lote_id")
+      .notNull()
+      .references(() => lotes.id, { onDelete: "cascade" }),
+    valor: numeric("valor", { mode: "number" }).notNull(),
+    /** Fim do leilão em que o lance foi dado (o mesmo carro pode voltar em outro). */
+    dataLeilao: timestamp("data_leilao"),
+    vistoEm: timestamp("visto_em").notNull().defaultNow(),
+  },
+  (t) => [index("lances_lote_idx").on(t.loteId)],
+);
+
+/** Aparelhos que recebem avisos. O endereço é o do serviço de avisos do navegador. */
+export const avisosAparelhos = pgTable("avisos_aparelhos", {
+  endpoint: text("endpoint").primaryKey(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  /** Aparelho removido do Radar deixa de receber avisos. */
+  passkeyId: text("passkey_id")
+    .notNull()
+    .references(() => passkeys.id, { onDelete: "cascade" }),
+  criadoEm: timestamp("criado_em").notNull().defaultNow(),
+});
+
+/** Avisos já mandados, para não repetir. */
+export const avisosEnviados = pgTable("avisos_enviados", {
+  chave: text("chave").primaryKey(),
+  enviadoEm: timestamp("enviado_em").notNull().defaultNow(),
 });
 
 export type Lote = typeof lotes.$inferSelect;

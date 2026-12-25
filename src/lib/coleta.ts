@@ -8,6 +8,7 @@ import { ehTJSP, extrairNumeroCNJ } from "@/lib/fontes/esaj";
 import { limitarConsultasFipe, SemOrcamentoFipe, usarCacheFipe } from "@/lib/fontes/fipe";
 import { fipeAutomatica } from "@/lib/fontes/fipe-auto";
 import { ehNovaRodada, trocarRodada } from "@/lib/rodada";
+import { registrarLances } from "@/lib/lances";
 import { lerEdital } from "@/lib/fontes/edital";
 import { atualizarProcesso } from "@/lib/dados";
 
@@ -81,6 +82,7 @@ async function executar(db: DB, op: OpcoesVarredura): Promise<ResultadoVarredura
   for (const c of conectores) {
     feitas.push(await coletarFonte(db, c, { ...op, log }, fim - 60_000));
   }
+  await registrarLances(db).catch((e) => log(`Histórico de lances: ${(e as Error).message}`));
   await completarEditais(db, env("COLETA_LIMITE_EDITAIS", 80), fim - 20_000, log);
   const fipe = await completarFipe(db, op.limiteFipe ?? env("COLETA_LIMITE_FIPE", 200), fim, log);
   const proc = await completarProcessos(db, op.limiteEsaj ?? env("COLETA_LIMITE_ESAJ", 40), fim, log);
@@ -191,6 +193,7 @@ export async function receberDoNavegador(
       else if (r === "atualizado") n.atualizados++;
       else n.ignorados++;
     }
+    await registrarLances(db);
     // FIPE e processo primeiro (rápidos); os editais (PDF) com o tempo que sobrar.
     const fim = Date.now() + 60_000;
     const log = (m: string) => console.log(`[${fonte.slug}] ${m}`);

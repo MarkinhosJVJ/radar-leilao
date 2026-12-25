@@ -116,7 +116,6 @@ export const CHECKLIST_DIRETA: ItemChecklist[] = [
  */
 export type ItemAuto = { status: "ok" | "problema" | "voce"; texto: string; link?: string };
 
-const pctDe = (n: number) => `${Math.round(n)}%`;
 
 type Entrada = {
   lote: LoteRaioX & {
@@ -167,7 +166,7 @@ export function conferenciaAutomatica({ lote, raiox, processo, leiloeiro, cfg }:
     if (v.limites) {
       out.dinheiro = {
         status: "voce",
-        texto: `Pelo seu limite: até ${reais(v.limites.revenda)} para revender (${pctDe(v.limites.pctRevenda)} da FIPE) ou ${reais(v.limites.uso)} para uso próprio (${pctDe(v.limites.pctUso)}).`,
+        texto: `Pela conta do lance máximo: até ${reais(raiox.teto.revenda ?? 0)} para revender ou ${reais(raiox.teto.uso ?? 0)} para uso próprio.`,
       };
     }
     return out;

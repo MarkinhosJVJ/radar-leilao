@@ -18,7 +18,7 @@ export function motivosPrincipais(riscos: Risco[], n = 3): Risco[] {
 /** Card de um carro: no celular a foto fica ao lado, para caber mais carros na tela. */
 export function CardLote({ item, descontoMinimo, prioridade }: { item: LoteComRaioX; descontoMinimo: number; prioridade?: boolean }) {
   const { lote, raiox } = item;
-  const v = raiox.valores;
+  const { valores: v, teto } = raiox;
   const direta = lote.tipo === "direta";
   const extra = foraDoJudicial(lote.tipo);
   const de2a = precoDa2aPraca(v);
@@ -55,7 +55,7 @@ export function CardLote({ item, descontoMinimo, prioridade }: { item: LoteComRa
         <Regua custo={v.custoTotal} fipe={lote.fipeValor} desconto={v.descontoFipePct} minimo={descontoMinimo} />
         <dl className="space-y-0.5 text-sm">
           <Linha k={rotuloLance} v={brl(v.lanceBase)} />
-          {v.limites && <Linha k={direta ? "Pague no máximo" : "Seu lance máximo"} v={v.limites.uso ? `${brl(v.limites.revenda || v.limites.uso)}${v.limites.revenda ? " para revender" : " para usar"}` : "não compensa"} />}
+          {teto.revenda != null && <Linha k={direta ? "Pague no máximo" : "Seu lance máximo"} v={teto.revenda || teto.uso ? `${brl(teto.revenda || teto.uso)}${teto.revenda ? " para revender" : " para usar"}` : "não compensa"} />}
         </dl>
         {motivos.length > 0 && (
           <ul className="mt-auto space-y-1 border-t border-slate-200 pt-2.5 text-sm" aria-label="Principais pontos">

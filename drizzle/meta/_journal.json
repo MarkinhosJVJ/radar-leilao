@@ -43,6 +43,13 @@
       "when": 1798175318183,
       "tag": "0005_venda_direta",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798211103054,
+      "tag": "0006_lances_e_avisos",
+      "breakpoints": true
     }
   ]
 }

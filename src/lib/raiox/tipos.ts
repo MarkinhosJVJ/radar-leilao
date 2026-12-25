@@ -1,4 +1,5 @@
 import type { InfoDebitos } from "./debitos";
+import type { EntradaLance } from "./lance";
 import type { AjustesLote, Movimentacao } from "@/lib/db/schema";
 
 /** Configuração pessoal usada nos cálculos. Tudo editável na tela de configurações. */
@@ -13,6 +14,8 @@ export type Config = {
   custoPreparacao: number;
   /** Por quanto da FIPE dá para revender um carro de leilão (%). */
   vendaPctFipe: number;
+  /** Judicial: lucro mínimo na revenda, sobre tudo o que você gastar (%). Cada risco alto soma 5 pontos. */
+  lucroMinimoPct: number;
   /** Desconto mínimo sobre a FIPE para recomendar (%). */
   descontoMinimoPct: number;
   /**
@@ -50,6 +53,7 @@ export const CONFIG_PADRAO: Config = {
   custoRemocao: 400,
   custoPreparacao: 1000,
   vendaPctFipe: 85,
+  lucroMinimoPct: 15,
   descontoMinimoPct: 20,
   desconto1aPracaPct: 30,
   entradaPct: 25,
@@ -123,7 +127,13 @@ export type Risco = {
   trecho?: string;
 };
 
-export type Custo = { nome: string; valor: number; estimado: boolean };
+export type Custo = {
+  nome: string;
+  valor: number;
+  estimado: boolean;
+  /** Os que a pessoa pode ajustar na conta do lance. */
+  chave?: "comissao" | "remocao" | "consertos" | "debitos";
+};
 
 export type Praca = "1a" | "2a" | "encerrado" | "indefinida";
 
@@ -161,8 +171,18 @@ export type Valores = {
 
 export type Veredito = "recomendado" | "atencao" | "nao_recomendado";
 
+/** Até quanto dar de lance (ou pagar, na venda direta), e os números que formam a conta. */
+export type Teto = {
+  entrada: EntradaLance;
+  /** null = falta a FIPE ou a venda estimada. 0 = não compensa. */
+  revenda: number | null;
+  /** null = falta a FIPE. 0 = não compensa. */
+  uso: number | null;
+};
+
 export type RaioX = {
   valores: Valores;
+  teto: Teto;
   riscos: Risco[];
   veredito: Veredito;
   resumo: string;

@@ -10,6 +10,7 @@ const CAMPOS: { k: keyof Config; rotulo: string; ajuda: string; grupo: string }[
   { k: "descontoMinimoPct", rotulo: "Desconto mínimo sobre a FIPE (%)", ajuda: "Abaixo disso o lote não fica verde.", grupo: "Critérios" },
   { k: "desconto1aPracaPct", rotulo: "1ª praça: desconto mínimo para aparecer (%)", ajuda: "Lote em 1ª praça aparece no radar com pelo menos este desconto sobre a FIPE. Se a 2ª praça já tem lance mínimo, o desconto é medido sobre ele. 2ª praça, praça única e lotes ainda sem FIPE aparecem sempre.", grupo: "Critérios" },
   { k: "vendaPctFipe", rotulo: "Revenda: quanto da FIPE você consegue (%)", ajuda: "Carro de leilão costuma vender entre 80% e 90% da FIPE.", grupo: "Critérios" },
+  { k: "lucroMinimoPct", rotulo: "Judicial: lucro mínimo na revenda (%)", ajuda: "Sobre tudo o que você gastar. Cada risco alto do carro soma 5 pontos, até 35%.", grupo: "Critérios" },
   { k: "comissaoPct", rotulo: "Comissão do leiloeiro (%)", ajuda: "Padrão do TJSP: 5% sobre o lance.", grupo: "Custos" },
   { k: "custoRemocao", rotulo: "Guincho (R$)", ajuda: "Estimativa para tirar o carro do pátio.", grupo: "Custos" },
   { k: "custoTransferencia", rotulo: "Transferência + vistoria (R$)", ajuda: "Taxas do Detran-SP e vistoria.", grupo: "Custos" },

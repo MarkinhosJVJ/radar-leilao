@@ -1,7 +1,7 @@
 import { riscosDeValores, riscosDoLote, riscosDoProcesso } from "./riscos";
 import { foraDoJudicial } from "./canais";
 import type { Config, LoteRaioX, ProcessoRaioX, RaioX, Risco, Veredito } from "./tipos";
-import { calcularValores } from "./valores";
+import { calcularTeto, calcularValores } from "./valores";
 
 export * from "./tipos";
 export { calcularValores, dataDoPreco, entraNoRadar, precoDa2aPraca } from "./valores";
@@ -55,7 +55,7 @@ export function raioX(
   const penal = criticos.length * 60 + altos.length * 20 + medios.length * 6;
   const nota = Math.max(0, Math.min(100, Math.round(40 + base - penal)));
 
-  return { valores, riscos, veredito, resumo, nota };
+  return { valores, teto: calcularTeto(lote, valores, cfg, riscos), riscos, veredito, resumo, nota };
 }
 
 export const ROTULO_VEREDITO: Record<Veredito, { titulo: string; sub: string }> = {

@@ -16,5 +16,5 @@ export function proxy(req: NextRequest) {
 
 export const config = {
   // Fora da barreira: a tela de entrar, os arquivos do app e as rotas que têm chave própria.
-  matcher: ["/((?!entrar|api/agendado|api/coletar|api/receber|_next/|favicon.ico|icone-|apple-icon|manifest.webmanifest).*)"],
+  matcher: ["/((?!entrar|api/agendado|api/coletar|api/receber|sw.js|_next/|favicon.ico|icone-|apple-icon|manifest.webmanifest).*)"],
 };

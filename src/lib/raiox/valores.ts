@@ -1,7 +1,8 @@
 import { canalDe, foraDoJudicial } from "./canais";
 import { analisarDebitos, decidirDebitos } from "./debitos";
 import { normalizar } from "./texto";
-import type { Config, Custo, LoteRaioX, Praca, Valores } from "./tipos";
+import { lanceParaRevender, lanceParaUsar, type EntradaLance } from "./lance";
+import type { Config, Custo, LoteRaioX, Praca, Risco, Teto, Valores } from "./tipos";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -40,8 +41,13 @@ export function precoDa2aPraca(v: Pick<Valores, "praca" | "origemLance">): boole
 }
 
 /** Data do leilão em que vale o preço analisado. */
-export function dataDoPreco(lote: Pick<LoteRaioX, "data1aPraca" | "data2aPraca">, v: Pick<Valores, "praca" | "origemLance">): Date | null {
+export function dataDoPreco(
+  lote: Pick<LoteRaioX, "data1aPraca" | "data2aPraca">,
+  v: Pick<Valores, "praca" | "origemLance"> & Partial<Pick<Valores, "lanceBase" | "lanceMinimoVigente">>,
+): Date | null {
   if (precoDa2aPraca(v)) return lote.data2aPraca ?? null;
+  // Um lance menor que o mínimo da 1ª praça só pode ser dado na 2ª.
+  if (v.praca === "1a" && lote.data2aPraca && v.lanceBase != null && v.lanceMinimoVigente != null && v.lanceBase < v.lanceMinimoVigente) return lote.data2aPraca;
   return (v.praca === "1a" ? lote.data1aPraca : lote.data2aPraca) ?? null;
 }
 
@@ -97,25 +103,29 @@ export function calcularValores(lote: LoteRaioX, cfg: Config, agora = new Date()
 
   const custos: Custo[] = [];
   if (direta) {
-    if (comissao) custos.push({ nome: `Taxa sobre o preço (${comissaoPct}%)`, valor: comissao, estimado: true });
-  } else if (comissao != null) custos.push({ nome: `Comissão do leiloeiro (${comissaoPct}%)`, valor: comissao, estimado: false });
+    if (comissao) custos.push({ nome: `Taxa sobre o preço (${comissaoPct}%)`, valor: comissao, estimado: true, chave: "comissao" });
+  } else if (comissao != null) custos.push({ nome: `Comissão do leiloeiro (${comissaoPct}%)`, valor: comissao, estimado: false, chave: "comissao" });
   custos.push({
     nome: "Remoção / guincho",
     valor: ajustes.remocao ?? cfg.custoRemocao,
     estimado: ajustes.remocao == null,
+    chave: "remocao",
   });
   if (extra) {
     if (canal) custos.push({ ...canal.taxa, estimado: true });
     else if (!direta) custos.push({ nome: "Taxas do leiloeiro (pátio, documentação)", valor: lote.taxas ?? cfg.extraTaxas, estimado: lote.taxas == null });
     if (lote.uf && lote.uf.toUpperCase() !== "SP") custos.push({ nome: lote.uf === "?" ? "Frete (local não informado)" : `Frete de ${lote.uf.toUpperCase()} para SP`, valor: cfg.extraFrete, estimado: true });
-    custos.push({ nome: "Reserva para reparos", valor: cfg.extraReparos, estimado: true });
+    custos.push({ nome: ajustes.consertos != null ? "Consertos" : "Reserva para reparos", valor: ajustes.consertos ?? cfg.extraReparos, estimado: ajustes.consertos == null, chave: "consertos" });
   }
+  // No judicial não há reserva padrão: o conserto entra quando você orçou.
+  else if (ajustes.consertos) custos.push({ nome: "Consertos", valor: ajustes.consertos, estimado: false, chave: "consertos" });
   custos.push({ nome: "Transferência + vistoria (Detran-SP)", valor: cfg.custoTransferencia, estimado: true });
   if (debitosFicam && debitos.valor) {
     custos.push({
       nome: ajustes.debitos != null ? "Débitos que ficam com você (IPVA, multas)" : "Débitos que ficam com você (valor citado no edital)",
       valor: debitos.valor,
       estimado: ajustes.debitos == null,
+      chave: "debitos",
     });
   }
 
@@ -163,8 +173,8 @@ export function calcularValores(lote: LoteRaioX, cfg: Config, agora = new Date()
     custoTotal != null && (fipe || ajustes.vendaEstimada)
       ? (() => {
           const vendaEstimada = ajustes.vendaEstimada ?? r2(((fipe as number) * cfg.vendaPctFipe) / 100);
-          // No extrajudicial os reparos já estão no custo total.
-          const preparacao = extra ? 0 : cfg.custoPreparacao;
+          // No extrajudicial, ou com o conserto orçado, os reparos já estão no custo total.
+          const preparacao = extra || ajustes.consertos != null ? 0 : cfg.custoPreparacao;
           const lucro = r2(vendaEstimada - custoTotal - preparacao);
           return { vendaEstimada, lucro, margemPct: r2((lucro / (custoTotal + preparacao)) * 100) };
         })()
@@ -187,4 +197,38 @@ export function calcularValores(lote: LoteRaioX, cfg: Config, agora = new Date()
     parcelamento,
     revenda,
   };
+}
+
+/**
+ * Lucro que o carro precisa dar, pelo risco: o mínimo dos ajustes, mais 5 pontos por risco alto
+ * (até 35%). Com risco crítico, 35% direto.
+ */
+export function lucroPeloRisco(riscos: Pick<Risco, "nivel">[], cfg: Config): number {
+  const TOPO = 35;
+  if (riscos.some((r) => r.nivel === "critico")) return Math.max(TOPO, cfg.lucroMinimoPct);
+  const altos = riscos.filter((r) => r.nivel === "alto").length;
+  return Math.max(cfg.lucroMinimoPct, Math.min(TOPO, cfg.lucroMinimoPct + altos * 5));
+}
+
+/** Lance máximo para revender e para usar. No banco, frota e venda direta segue os limites sobre a FIPE dos ajustes. */
+export function calcularTeto(lote: LoteRaioX, v: Valores, cfg: Config, riscos: Pick<Risco, "nivel">[]): Teto {
+  const fipe = lote.fipeValor ?? 0;
+  const extra = foraDoJudicial(lote.tipo);
+  const aj = lote.ajustes ?? {};
+  const de = (chave: Custo["chave"]) => v.custos.find((c) => c.chave === chave)?.valor ?? 0;
+  const pctRevenda = lote.tipo === "direta" ? cfg.diretaLimiteRevendaPct : cfg.extraLimiteRevendaPct;
+  const lucroPct =
+    aj.lucroPct ?? (extra ? Math.max(0, r2((cfg.vendaPctFipe / Math.max(1, pctRevenda) - 1) * 100)) : lucroPeloRisco(riscos, cfg));
+  const entrada: EntradaLance = {
+    fipe,
+    venda: aj.vendaEstimada ?? r2((fipe * cfg.vendaPctFipe) / 100),
+    comissaoPct: lote.comissaoPct ?? (lote.tipo === "direta" ? (canalDe(lote.fonte)?.comissaoPct ?? 0) : cfg.comissaoPct),
+    remocao: de("remocao"),
+    consertos: extra ? de("consertos") : (aj.consertos ?? cfg.custoPreparacao),
+    debitos: de("debitos"),
+    outros: v.custos.filter((c) => !c.chave).reduce((s, c) => s + c.valor, 0),
+    lucroPct,
+    usoPct: extra ? (lote.tipo === "direta" ? cfg.diretaLimiteUsoPct : cfg.extraLimiteUsoPct) : 100 - cfg.descontoMinimoPct,
+  };
+  return { entrada, revenda: entrada.venda ? lanceParaRevender(entrada).lance : null, uso: fipe ? lanceParaUsar(entrada).lance : null };
 }

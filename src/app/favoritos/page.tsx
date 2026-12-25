@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { GradeLotes, Vazio } from "@/components/GradeLotes";
 import { carregarLotes } from "@/lib/dados";
 import { separarFavoritos, type LoteComRaioX } from "@/lib/filtros";
@@ -24,6 +25,7 @@ export default async function Favoritos() {
       <section>
         <h1 className="titulo">Favoritos</h1>
         <p className="text-slate-600">Os que encerram antes vêm primeiro.</p>
+        <Link href="/config#avisos" className="elo inline-flex min-h-11 items-center">Receber aviso antes de cada leilão</Link>
       </section>
       {!itens.length && <Vazio titulo="Nenhum favorito ainda">Toque na estrela de um carro e ele aparece aqui.</Vazio>}
       {lista("Abertos", abertos)}

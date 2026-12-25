@@ -8,16 +8,21 @@ import { fotosDoCarro, tituloLimpo } from "@/lib/titulo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { exigirSessao, sessaoAtual } from "@/lib/seguranca/sessao";
-import { apagarLote, atualizarProcessoDoLote, salvarAjustes, salvarDadosLote } from "@/app/acoes";
+import { apagarLote, atualizarProcessoDoLote, salvarDadosLote } from "@/app/acoes";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { BotaoFavorito } from "@/components/BotaoFavorito";
 import { Checklist } from "@/components/Checklist";
 import { FipePicker } from "@/components/FipePicker";
+import { LanceCerto } from "@/components/LanceCerto";
 import { COR_NIVEL, ROTULO_NIVEL, TEXTO_NIVEL, Veredito } from "@/components/Veredito";
 import { obterLote } from "@/lib/dados";
 import { ABA_DIRETA, ABA_EXTRA } from "@/lib/filtros-url";
 import { brl, dataBR, paraInputData, pct } from "@/lib/formato";
-import { dataDoPreco, precoDa2aPraca } from "@/lib/raiox";
+import { calcularValores, dataDoPreco, precoDa2aPraca } from "@/lib/raiox";
+import { linkGoogleAgenda, linkWhatsApp } from "@/lib/agenda";
+import { getDb } from "@/lib/db";
+import { historicoDeLances } from "@/lib/lances";
+import { compromissoDoLote, textoDoLote } from "@/lib/resumo-lote";
 import { canalDe, foraDoJudicial } from "@/lib/raiox/canais";
 import { CHECKLIST, CHECKLIST_DIRETA, CHECKLIST_EXTRA } from "@/lib/raiox/conferencia";
 
@@ -47,6 +52,10 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
   const extra = foraDoJudicial(lote.tipo);
   const canal = direta ? canalDe(lote.fonte) : undefined;
   const nome = tituloLimpo(lote);
+  const compromisso = compromissoDoLote(lote, raiox);
+  const historico = await historicoDeLances(await getDb(), lote);
+  // O preço de agora, sem trocar pelo lance que você está simulando.
+  const precoAgora = aj.lancePretendido ? calcularValores({ ...lote, ajustes: { ...aj, lancePretendido: undefined } }, cfg).lanceBase : v.lanceBase;
 
   return (
     <div className="space-y-6">
@@ -74,7 +83,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
           <Regua grande custo={v.custoTotal} fipe={lote.fipeValor} desconto={v.descontoFipePct} minimo={cfg.descontoMinimoPct} />
           <dl className="grid grid-cols-2 gap-4 border-y border-slate-200 py-3">
             <Dado k={de2a ? "Mínimo da 2ª praça" : v.origemLance.charAt(0).toUpperCase() + v.origemLance.slice(1)} v={brl(v.lanceBase)} />
-            <Dado k={direta ? (v.praca === "encerrado" ? "Encerrou em" : "Encerra em") : extra ? "Leilão" : v.praca === "encerrado" ? "Encerrou em" : de2a || v.praca === "2a" ? "Data da 2ª praça" : PRACA[v.praca]} v={dataBR(encerra, true)} />
+            <Dado k={direta ? (v.praca === "encerrado" ? "Encerrou em" : "Encerra em") : extra ? "Leilão" : v.praca === "encerrado" ? "Encerrou em" : encerra && encerra === lote.data2aPraca ? "Data da 2ª praça" : PRACA[v.praca]} v={dataBR(encerra, true)} />
           </dl>
           {motivos.length ? (
             <ul className="space-y-1" aria-label="Por quê">
@@ -94,11 +103,32 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
             {lote.editalUrl && <a href={lote.editalUrl} target="_blank" rel="noopener noreferrer" className="botao-sec">Edital</a>}
             {processo?.urlEsaj && <a href={processo.urlEsaj} target="_blank" rel="noopener noreferrer" className="botao-sec">Processo</a>}
           </div>
+          <div className="flex flex-wrap gap-x-5">
+            {compromisso && <a href={linkGoogleAgenda(compromisso)} target="_blank" rel="noopener noreferrer" className="elo inline-flex min-h-11 items-center">Pôr na Google Agenda</a>}
+            {compromisso && <a href={`/lote/${lote.id}/agenda`} className="elo inline-flex min-h-11 items-center">Agenda do iPhone</a>}
+            <a href={linkWhatsApp(textoDoLote(lote, raiox))} target="_blank" rel="noopener noreferrer" className="elo inline-flex min-h-11 items-center">Mandar no WhatsApp</a>
+          </div>
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <div className="space-y-6">
+      {/* No celular a conta do lance vem logo depois do resumo; no computador fica no alto da coluna da direita. */}
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:grid-rows-[auto_1fr]">
+        <div className="min-w-0 lg:col-start-2 lg:row-start-1">
+          <LanceCerto
+            key={JSON.stringify([aj, raiox.teto.entrada])}
+            loteId={lote.id}
+            entrada={raiox.teto.entrada}
+            ajustes={aj}
+            lanceAgora={precoAgora}
+            direta={direta}
+            judicial={!extra}
+            debitosConhecidos={aj.debitos ?? v.debitos.valor ?? 0}
+            debitosFicam={v.debitosFicam}
+            debitosAuto={v.debitos.fonte === "canal" ? "o vendedor quita" : v.debitos.fonte === "lei" ? "regra legal: não é você" : v.debitos.fonte === "sem-info" ? "não informado: você" : v.debitosFicam ? "edital: você" : "edital: não é você"}
+            alerta={aj.consertos == null && raiox.riscos.some((x) => ["mecanica", "motor-nao-testado", "depenado", "alagado"].includes(x.id)) ? `A conta só separa ${brl(raiox.teto.entrada.consertos)} para consertos, e o motor deste carro tem problema ou não foi testado. Peça um orçamento e ponha o valor em Consertos.` : undefined}
+          />
+        </div>
+        <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           {/* Riscos */}
           <Bloco titulo="Riscos encontrados" sub={`${raiox.riscos.length} ${raiox.riscos.length === 1 ? "ponto" : "pontos"}, nota ${raiox.nota} de 100`}>
             {raiox.riscos.length ? (
@@ -240,7 +270,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
           </Bloco>
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6 lg:col-start-2">
           {/* Custo */}
           <Bloco titulo="Quanto sai de verdade">
             <table className="w-full text-sm">
@@ -269,35 +299,6 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
                 {v.economia > 0 ? `Economia de ${brl(v.economia)} sobre a FIPE` : `${brl(-v.economia)} acima da FIPE`}
               </p>
             )}
-            {v.limites && raiox.riscos.some((x) => ["mecanica", "motor-nao-testado", "depenado", "alagado"].includes(x.id)) && (
-              <p className="mt-3 rounded-md bg-alerta-claro p-3">
-                O lance máximo abaixo só conta {brl(cfg.extraReparos)} de reparos. O motor deste carro tem problema: tire do lance o preço do conserto.
-              </p>
-            )}
-            {v.limites && (
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <Tile titulo={`${direta ? "Pague no máximo" : "Lance máximo"} para revender (${v.limites.pctRevenda}% FIPE)`} valor={v.limites.revenda ? brl(v.limites.revenda) : "Não compensa"} />
-                <Tile titulo={`${direta ? "Pague no máximo" : "Lance máximo"} para uso próprio (${v.limites.pctUso}% FIPE)`} valor={v.limites.uso ? brl(v.limites.uso) : "Não compensa"} />
-              </div>
-            )}
-            <form action={salvarAjustes.bind(null, lote.id)} className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
-              <p className="col-span-2 font-semibold">Simular e ajustar</p>
-              <Campo nome="lancePretendido" rotulo={direta ? "Sua oferta (R$)" : "Seu lance (R$)"} valor={aj.lancePretendido} />
-              <Campo nome="remocao" rotulo="Remoção real (R$)" valor={aj.remocao} />
-              <Campo nome="debitos" rotulo="Débitos no Detran (R$)" valor={aj.debitos} />
-              <div>
-                <label className="rotulo" htmlFor="debitosFicam">Débitos ficam com você?</label>
-                <select id="debitosFicam" name="debitosFicam" className="campo" defaultValue={aj.debitosFicam == null ? "" : aj.debitosFicam ? "sim" : "nao"}>
-                  <option value="">Automático ({v.debitos.fonte === "canal" ? "o vendedor quita: não" : v.debitos.fonte === "lei" ? "regra legal: não" : v.debitos.fonte === "sem-info" ? "não informado: sim" : v.debitosFicam ? "edital: sim" : "edital: não"})</option>
-                  <option value="sim">Sim</option>
-                  <option value="nao">Não</option>
-                </select>
-              </div>
-              <Campo nome="vendaEstimada" rotulo="Venda estimada (R$)" valor={aj.vendaEstimada} />
-              <div className="flex items-end">
-                <BotaoEnviar>Recalcular</BotaoEnviar>
-              </div>
-            </form>
           </Bloco>
 
           {/* Pagamento (parcelamento é do judicial) */}
@@ -326,19 +327,28 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
             )}
           </Bloco>}
 
-          {/* Revenda */}
-          <Bloco titulo="Se for revender">
-            {v.revenda ? (
-              <div className="grid grid-cols-2 gap-2">
-                <Tile titulo={`Venda (${aj.vendaEstimada ? "sua estimativa" : `${cfg.vendaPctFipe}% FIPE`})`} valor={brl(v.revenda.vendaEstimada)} />
-                <Tile titulo={extra ? "Custo total (já com reparos)" : "Preparação"} valor={brl(extra ? v.custoTotal : cfg.custoPreparacao)} />
-                <Tile titulo="Lucro estimado" valor={brl(v.revenda.lucro)} destaque={v.revenda.lucro > 0} />
-                <Tile titulo="Margem sobre o investido" valor={pct(v.revenda.margemPct)} destaque={v.revenda.margemPct > 15} />
-              </div>
-            ) : (
-              <p className="text-sm text-slate-600">Vincule a FIPE para estimar a revenda.</p>
-            )}
-          </Bloco>
+          {/* Lances vistos */}
+          {(historico.deste.length > 1 || historico.parecidos) && (
+            <Bloco titulo="Lances que o Radar viu">
+              {historico.parecidos && (
+                <p>
+                  {historico.parecidos.qtd === 1 ? "Um parecido já encerrou com último lance de " : `${historico.parecidos.qtd} parecidos já encerraram. O do meio parou em `}
+                  <strong>{brl(historico.parecidos.mediana)}</strong>
+                  {historico.parecidos.pctFipe != null && `, ${pct(historico.parecidos.pctFipe)} da FIPE`}. O preço final pode ter sido maior: o Radar olha a cada 6 horas.
+                </p>
+              )}
+              {historico.deste.length > 1 && (
+                <ul className="mt-2 divide-y divide-slate-100 text-sm" aria-label="Lances neste carro">
+                  {historico.deste.slice(-6).reverse().map((l) => (
+                    <li key={l.vistoEm.getTime()} className="flex justify-between gap-3 py-1.5">
+                      <span className="text-slate-600">{dataBR(l.vistoEm, true)}</span>
+                      <span className="font-semibold">{brl(l.valor)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Bloco>
+          )}
 
           {/* Veículo */}
           <Bloco titulo="O carro">
