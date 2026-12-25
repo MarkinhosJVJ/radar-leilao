@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { diaSP, horaSP, proximoLeilao, rotuloDia, somarDias, urlFiltros, type LoteComRaioX } from "@/lib/filtros";
+import { ABA_DIRETA, diaSP, horaSP, proximoLeilao, rotuloDia, somarDias, urlFiltros, type LoteComRaioX } from "@/lib/filtros";
 import { tituloLimpo } from "@/lib/titulo";
 import { VEREDITO } from "./Veredito";
 
 /** Os leilões de hoje (ou, se não houver, do próximo dia que tiver), com horário: os três primeiros e o caminho para todos. */
 export function ProximosLeiloes({ itens, base = "/" }: { itens: LoteComRaioX[]; base?: string }) {
+  const direta = base === ABA_DIRETA;
   const agora = new Date();
   const hoje = diaSP(agora);
   const comData = itens
@@ -23,10 +24,12 @@ export function ProximosLeiloes({ itens, base = "/" }: { itens: LoteComRaioX[]; 
   const destaque = [...lista].sort((a, b) => ordem[a.i.raiox.veredito] - ordem[b.i.raiox.veredito]).slice(0, 3);
 
   return (
-    <section className="rounded-lg border-l-[6px] border-faixa bg-white px-4 py-3" aria-label="Próximos leilões">
+    <section className="rounded-lg border-l-[6px] border-faixa bg-white px-4 py-3" aria-label={direta ? "Próximas ofertas" : "Próximos leilões"}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="font-titulo text-xl font-bold">
-          {deHoje.length ? `Hoje tem ${lista.length} ${lista.length === 1 ? "leilão" : "leilões"}` : `Hoje não tem leilão. Próximo: ${quando}, com ${lista.length}`}
+          {direta
+            ? `${deHoje.length ? "Encerra hoje" : `Próximo encerramento: ${quando}`}, com ${lista.length} ${lista.length === 1 ? "carro" : "carros"}`
+            : deHoje.length ? `Hoje tem ${lista.length} ${lista.length === 1 ? "leilão" : "leilões"}` : `Hoje não tem leilão. Próximo: ${quando}, com ${lista.length}`}
         </h2>
         <p className="text-sm text-slate-600">{semana} nos próximos 7 dias</p>
       </div>

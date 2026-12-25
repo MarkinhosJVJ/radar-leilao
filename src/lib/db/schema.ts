@@ -47,12 +47,14 @@ export const lotes = pgTable(
     leiloeiroId: integer("leiloeiro_id").references(() => leiloeiros.id),
     /** Coletor que trouxe o lote (mega, zuk, publicjud...); null = importado à mão. */
     fonte: text("fonte"),
-    /** judicial | extrajudicial (carro de banco ou de frota: aba própria) */
+    /** judicial | extrajudicial (leilão de banco ou de frota) | direta (venda sem leilão): uma aba para cada */
     tipo: text("tipo").notNull().default("judicial"),
     /** Extrajudicial: banco | frota */
     origem: text("origem"),
     /** Extrajudicial: quem está vendendo. */
     comitente: text("comitente"),
+    /** Venda direta: quem pode comprar, cpf (qualquer pessoa) | cnpj (só revenda). Vazio = o site não diz. */
+    comprador: text("comprador"),
     /** Extrajudicial: taxas fixas que o site informa (pátio, documentação), em R$. */
     taxas: numeric("taxas", { mode: "number" }),
     /** Identificador do lote no site de origem, para não duplicar. */

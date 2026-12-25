@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { ABA_EXTRA, alternar, urlFiltros, type CampoLista, type Filtros, type Opcao } from "@/lib/filtros-url";
+import { ABA_DIRETA, ABA_EXTRA, alternar, urlFiltros, type CampoLista, type Filtros, type Opcao } from "@/lib/filtros-url";
 import { Icone } from "./Icone";
 import { VEREDITO } from "./Veredito";
 
@@ -13,7 +13,7 @@ const PRACAS = [
 ];
 
 const SITUACOES = [
-  { valor: "radar", rotulo: "Abertos", dica: "Leilões que ainda não encerraram" },
+  { valor: "radar", rotulo: "Abertos", dica: "Só o que ainda não encerrou" },
   { valor: "todos", rotulo: "Inclui encerrados", dica: "Todos, inclusive os já encerrados" },
 ];
 
@@ -37,7 +37,10 @@ type Props = {
 /** Filtros que se aplicam na hora: cada clique ou digitação atualiza a lista sem recarregar a página. */
 export function PainelFiltros({ filtros, opcoes, total, base = "/", children }: Props) {
   const router = useRouter();
-  const extra = base === ABA_EXTRA;
+  const direta = base === ABA_DIRETA;
+  const extra = base === ABA_EXTRA || direta;
+  // Banco e frota filtra por quem vende; venda direta, por quem pode comprar.
+  const grupo = direta ? ("comprador" as const) : ("origem" as const);
   const [pendente, iniciar] = useTransition();
   const [f, setF] = useState(filtros);
   const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -109,12 +112,12 @@ export function PainelFiltros({ filtros, opcoes, total, base = "/", children }: 
             </div>
             {extra && (
               <div>
-                <span className="rotulo">Quem vende</span>
+                <span className="rotulo">{direta ? "Quem pode comprar" : "Quem vende"}</span>
                 <div className="flex flex-wrap gap-2">
-                  {opcoes.origem.map((o) => {
-                    const on = !!f.origem?.includes(o.valor);
+                  {opcoes[grupo].map((o) => {
+                    const on = !!f[grupo]?.includes(o.valor);
                     return (
-                      <Chip key={o.valor} ativo={on} onClick={() => ir(alternar(f, "origem", o.valor))} desativado={!on && !o.qtd}>
+                      <Chip key={o.valor} ativo={on} onClick={() => ir(alternar(f, grupo, o.valor))} desativado={!on && !o.qtd}>
                         {o.rotulo} <Qtd n={o.qtd} />
                       </Chip>
                     );
@@ -123,7 +126,7 @@ export function PainelFiltros({ filtros, opcoes, total, base = "/", children }: 
               </div>
             )}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <MultiSelect rotulo="Leiloeiro" opcoes={opcoes.leiloeiro} escolhidas={f.leiloeiro ?? []} onAlternar={(v) => ir(alternar(f, "leiloeiro", v))} onLimpar={() => ir({ ...f, leiloeiro: undefined })} />
+              <MultiSelect rotulo={direta ? "Canal" : "Leiloeiro"} opcoes={opcoes.leiloeiro} escolhidas={f.leiloeiro ?? []} onAlternar={(v) => ir(alternar(f, "leiloeiro", v))} onLimpar={() => ir({ ...f, leiloeiro: undefined })} />
               <MultiSelect rotulo="Cidade" direita opcoes={opcoes.cidade} escolhidas={f.cidade ?? []} onAlternar={(v) => ir(alternar(f, "cidade", v))} onLimpar={() => ir({ ...f, cidade: undefined })} />
               <Numero id="precoMax" rotulo="Custo até (R$)" valor={f.precoMax} exemplo="60000" onMudar={(v) => digitar({ ...f, precoMax: v })} />
               <Numero id="descontoMin" rotulo="Desconto mínimo (%)" valor={f.descontoMin} exemplo="20" onMudar={(v) => digitar({ ...f, descontoMin: v })} />
@@ -136,7 +139,7 @@ export function PainelFiltros({ filtros, opcoes, total, base = "/", children }: 
           </div>
         )}
 
-        <Agenda dias={opcoes.dia} escolhidos={f.dia ?? []} onAlternar={(d) => ir(alternar(f, "dia", d))} />
+        <Agenda palavra={direta ? ["oferta", "ofertas"] : ["leilão", "leilões"]} dias={opcoes.dia} escolhidos={f.dia ?? []} onAlternar={(d) => ir(alternar(f, "dia", d))} />
 
         {/* Os vereditos dividem a largura: são o filtro mais usado. */}
         <div className="grid grid-cols-3 overflow-hidden rounded-lg border border-slate-300 bg-white" role="group" aria-label="Veredito, escolha um ou mais">
@@ -295,9 +298,9 @@ function MultiSelect({ rotulo, opcoes, escolhidas, onAlternar, onLimpar, direita
 }
 
 /** Faixa com os próximos dias: quantos leilões cada um tem. Clique para ver só esses dias (pode marcar vários). */
-function Agenda({ dias, escolhidos, onAlternar }: { dias: Opcao[]; escolhidos: string[]; onAlternar: (d: string) => void }) {
+function Agenda({ palavra, dias, escolhidos, onAlternar }: { palavra: [string, string]; dias: Opcao[]; escolhidos: string[]; onAlternar: (d: string) => void }) {
   return (
-    <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Dia do leilão, escolha um ou mais">
+    <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0" role="group" aria-label={`Dia em que encerra (${palavra[1]}), escolha um ou mais`}>
       {dias.map((d) => {
         const on = escolhidos.includes(d.valor);
         const data = `${d.valor.slice(8, 10)}/${d.valor.slice(5, 7)}`;
@@ -308,7 +311,7 @@ function Agenda({ dias, escolhidos, onAlternar }: { dias: Opcao[]; escolhidos: s
             type="button"
             aria-pressed={on}
             onClick={() => onAlternar(d.valor)}
-            aria-label={`${d.rotulo.includes(" ") ? d.rotulo : `${d.rotulo} ${data}`}, ${d.qtd} ${d.qtd === 1 ? "leilão" : "leilões"}`}
+            aria-label={`${d.rotulo.includes(" ") ? d.rotulo : `${d.rotulo} ${data}`}, ${d.qtd} ${palavra[d.qtd === 1 ? 0 : 1]}`}
             className={`flex min-h-16 w-[4.75rem] shrink-0 flex-col items-center justify-center rounded-md border leading-tight sm:flex-1 ${
               on ? "border-marca bg-marca text-white" : d.qtd ? "border-slate-300 bg-white hover:border-asfalto" : "border-transparent text-slate-600"
             }`}
@@ -328,8 +331,8 @@ type Ativo = { chave: string; texto: string; remover: (f: Filtros) => Filtros };
 function chipsAtivos(f: Filtros, opcoes: Record<CampoLista, Opcao[]>): Ativo[] {
   const r: Ativo[] = [];
   const rotulo = (campo: CampoLista, v: string) => opcoes[campo].find((o) => o.valor === v)?.rotulo ?? v;
-  for (const v of f.dia ?? []) r.push({ chave: `dia:${v}`, texto: `leilão ${rotulo("dia", v).toLowerCase()}`, remover: (x) => alternar(x, "dia", v) });
-  for (const campo of ["veredito", "origem", "leiloeiro", "cidade"] as const)
+  for (const v of f.dia ?? []) r.push({ chave: `dia:${v}`, texto: `dia: ${rotulo("dia", v).toLowerCase()}`, remover: (x) => alternar(x, "dia", v) });
+  for (const campo of ["veredito", "origem", "comprador", "leiloeiro", "cidade"] as const)
     for (const v of f[campo] ?? []) r.push({ chave: `${campo}:${v}`, texto: rotulo(campo, v), remover: (x) => alternar(x, campo, v) });
   if (f.q) r.push({ chave: "q", texto: `“${f.q}”`, remover: (x) => ({ ...x, q: undefined }) });
   if (f.precoMax) r.push({ chave: "precoMax", texto: `até R$ ${Number(f.precoMax).toLocaleString("pt-BR")}`, remover: (x) => ({ ...x, precoMax: undefined }) });

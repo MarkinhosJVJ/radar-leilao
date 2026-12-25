@@ -25,13 +25,40 @@ catch(e){b.remove();alert('Radar: não consegui enviar ('+e.message+').')}
   return `javascript:${encodeURIComponent(js.replace(/\n/g, ""))}`;
 }
 
-/** Link para arrastar para a barra de favoritos. */
+/**
+ * Botão da venda direta: lê só os cards de carro que já estão na tela (Guari ou Loop) e manda ao radar.
+ * Não abre outras páginas nem lê cookies, formulários ou dados da conta.
+ */
+export function scriptDireta(radar: string, chave: string): string {
+  const js = `(async()=>{
+const R=${JSON.stringify(radar)};
+const guari=/(^|\\.)guariveiculos\\.com\\.br$/.test(location.hostname),loop=/(^|\\.)looprevenda\\.com\\.br$/.test(location.hostname);
+if(!guari&&!loop){alert('Abra a Guari (guariveiculos.com.br) ou a Loop (looprevenda.com.br) e clique de novo.');return}
+let itens=[];
+if(guari){itens=[...document.querySelectorAll('.lote-card')].map(c=>({html:c.outerHTML}))}
+else{const m=new Map();const sem=h=>h.split('?')[0].split('#')[0];for(const a of document.querySelectorAll('a[href*="/veiculo/"]')){const u=sem(a.href);const x=m.get(u)||{url:u,texto:''};const t=a.innerText||'';if(t.length>x.texto.length)x.texto=t;const g=a.querySelector('img[src*="vehicle-photos"]');if(g&&!x.foto)x.foto=g.src;const li=a.closest('li');if(li&&[...li.querySelectorAll('a[href*="/veiculo/"]')].every(b=>sem(b.href)===u))x.selos=[...li.querySelectorAll('img[alt]')].map(i=>i.alt).filter(s=>/^(laudo cautelar|ipva)/i.test(s)).join('. ');m.set(u,x)}itens=[...m.values()].filter(x=>x.texto)}
+if(!itens.length){alert('Nenhum carro nesta página.');return}
+try{const r=await fetch(R+'/api/receber/direta',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({chave:${JSON.stringify(chave)},itens:itens.slice(0,200)})});const j=await r.json();alert('Radar 2ª Praça: '+j.mensagem)}
+catch(e){alert('Radar: não consegui enviar ('+e.message+').')}
+})()`;
+  return `javascript:${encodeURIComponent(js.replace(/\n/g, ""))}`;
+}
+
 export function FavoritoVip({ chave }: { chave: string }) {
+  return <Favorito chave={chave} script={scriptVip} rotulo="Enviar ao Radar" />;
+}
+
+export function FavoritoDireta({ chave }: { chave: string }) {
+  return <Favorito chave={chave} script={scriptDireta} rotulo="Venda direta ao Radar" />;
+}
+
+/** Link para arrastar para a barra de favoritos. */
+function Favorito({ chave, script, rotulo }: { chave: string; script: (radar: string, chave: string) => string; rotulo: string }) {
   const ref = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     // React bloqueia "javascript:" no href; o endereço entra depois da montagem.
-    ref.current?.setAttribute("href", scriptVip(window.location.origin, chave));
-  }, [chave]);
+    ref.current?.setAttribute("href", script(window.location.origin, chave));
+  }, [chave, script]);
   return (
     <a
       ref={ref}
@@ -39,7 +66,7 @@ export function FavoritoVip({ chave }: { chave: string }) {
       className="inline-flex min-h-11 cursor-grab items-center rounded-md bg-faixa px-4 font-semibold text-asfalto"
       title="Arraste para a barra de favoritos"
     >
-      Enviar ao Radar
+      {rotulo}
     </a>
   );
 }

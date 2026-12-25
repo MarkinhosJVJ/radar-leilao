@@ -25,6 +25,7 @@ const diaDe = (i: LoteComRaioX) => {
 
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const leiloeiroDe = (i: LoteComRaioX) => i.leiloeiro?.trim() || SEM_INFO;
+const compradorDe = (i: LoteComRaioX) => i.lote.comprador ?? "confirmar";
 const cidadeDe = (i: LoteComRaioX) => i.lote.cidade?.trim() || SEM_INFO;
 
 /**
@@ -42,6 +43,7 @@ export function aplicarFiltros(todos: LoteComRaioX[], f: Filtros, cfg: Config, i
   }
   if (f.veredito?.length && ignorar !== "veredito") itens = itens.filter((i) => f.veredito!.includes(i.raiox.veredito));
   if (f.origem?.length && ignorar !== "origem") itens = itens.filter((i) => f.origem!.includes(i.lote.origem ?? ""));
+  if (f.comprador?.length && ignorar !== "comprador") itens = itens.filter((i) => f.comprador!.includes(compradorDe(i)));
   if (f.leiloeiro?.length && ignorar !== "leiloeiro") itens = itens.filter((i) => f.leiloeiro!.includes(leiloeiroDe(i)));
   if (f.cidade?.length && ignorar !== "cidade") itens = itens.filter((i) => f.cidade!.includes(cidadeDe(i)));
   if (f.dia?.length && ignorar !== "dia") itens = itens.filter((i) => f.dia!.includes(diaDe(i) ?? ""));
@@ -101,6 +103,7 @@ export function opcoesDosFiltros(todos: LoteComRaioX[], f: Filtros, cfg: Config,
     return m;
   };
   const orig = contar("origem", (i) => i.lote.origem ?? "");
+  const compr = contar("comprador", compradorDe);
   const vered = contar("veredito", (i) => i.raiox.veredito);
   const porQtd = (m: Map<string, number>): Opcao[] =>
     [...m].map(([valor, qtd]) => ({ valor, rotulo: valor, qtd })).sort((a, b) => b.qtd - a.qtd || a.rotulo.localeCompare(b.rotulo, "pt-BR"));
@@ -109,6 +112,11 @@ export function opcoesDosFiltros(todos: LoteComRaioX[], f: Filtros, cfg: Config,
     origem: [
       { valor: "banco", rotulo: "Banco", qtd: orig.get("banco") ?? 0 },
       { valor: "frota", rotulo: "Frota de empresa", qtd: orig.get("frota") ?? 0 },
+    ],
+    comprador: [
+      { valor: "cpf", rotulo: "Aceita CPF", qtd: compr.get("cpf") ?? 0 },
+      { valor: "confirmar", rotulo: "A confirmar", qtd: compr.get("confirmar") ?? 0 },
+      { valor: "cnpj", rotulo: "Só CNPJ de revenda", qtd: compr.get("cnpj") ?? 0 },
     ],
     leiloeiro: porQtd(contar("leiloeiro", leiloeiroDe)),
     cidade: porQtd(contar("cidade", cidadeDe)),

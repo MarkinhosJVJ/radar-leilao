@@ -1,4 +1,5 @@
 import { riscosDeValores, riscosDoLote, riscosDoProcesso } from "./riscos";
+import { foraDoJudicial } from "./canais";
 import type { Config, LoteRaioX, ProcessoRaioX, RaioX, Risco, Veredito } from "./tipos";
 import { calcularValores } from "./valores";
 
@@ -22,7 +23,7 @@ export function raioX(
   const valores = calcularValores(lote, cfg, agora);
   const riscos = [
     ...riscosDoLote(lote),
-    ...(lote.tipo === "extrajudicial" ? [] : riscosDoProcesso(processo, Boolean(lote.processo), agora)),
+    ...(foraDoJudicial(lote.tipo) ? [] : riscosDoProcesso(processo, Boolean(lote.processo), agora)),
     ...riscosDeValores(lote, valores, cfg, agora),
   ].sort((a, b) => PESO[a.nivel] - PESO[b.nivel]);
 
@@ -59,6 +60,6 @@ export function raioX(
 
 export const ROTULO_VEREDITO: Record<Veredito, { titulo: string; sub: string }> = {
   recomendado: { titulo: "Recomendado", sub: "Pré-análise sem riscos relevantes" },
-  atencao: { titulo: "Atenção", sub: "Confira os pontos antes do lance" },
+  atencao: { titulo: "Atenção", sub: "Confira os pontos antes de decidir" },
   nao_recomendado: { titulo: "Não recomendamos", sub: "Veículo apresenta riscos relevantes" },
 };

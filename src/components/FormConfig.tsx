@@ -17,8 +17,10 @@ const CAMPOS: { k: keyof Config; rotulo: string; ajuda: string; grupo: string }[
   { k: "extraLimiteRevendaPct", rotulo: "Para revender: custo total até (% da FIPE)", ajuda: "Define o lance máximo para revenda.", grupo: "Banco e frota" },
   { k: "extraLimiteUsoPct", rotulo: "Para uso próprio: custo total até (% da FIPE)", ajuda: "Acima disso o carro fica vermelho.", grupo: "Banco e frota" },
   { k: "extraTaxas", rotulo: "Taxas do leiloeiro (R$)", ajuda: "Pátio e documentação. Só vale quando o site não informa o valor.", grupo: "Banco e frota" },
-  { k: "extraReparos", rotulo: "Reserva para reparos (R$)", ajuda: "Somada ao custo de todo carro de banco e frota.", grupo: "Banco e frota" },
+  { k: "extraReparos", rotulo: "Reserva para reparos (R$)", ajuda: "Somada ao custo de todo carro de banco, frota e venda direta.", grupo: "Banco e frota" },
   { k: "extraFrete", rotulo: "Frete de outro estado (R$)", ajuda: "Somado quando o carro está fora de SP.", grupo: "Banco e frota" },
+  { k: "diretaLimiteRevendaPct", rotulo: "Para revender: custo total até (% da FIPE)", ajuda: "Maior que no leilão porque o carro não leva marca de leilão.", grupo: "Venda direta" },
+  { k: "diretaLimiteUsoPct", rotulo: "Para uso próprio: custo total até (% da FIPE)", ajuda: "Acima disso o carro fica vermelho.", grupo: "Venda direta" },
   { k: "entradaPct", rotulo: "Entrada do parcelamento (%)", ajuda: "Mínimo legal: 25% (art. 895).", grupo: "Parcelamento" },
   { k: "parcelas", rotulo: "Número de parcelas", ajuda: "Máximo legal: 30.", grupo: "Parcelamento" },
 ];

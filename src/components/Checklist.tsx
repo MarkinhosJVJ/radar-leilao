@@ -107,7 +107,7 @@ export function Checklist({
         </span>
         <label className="flex min-h-11 items-center gap-2 font-semibold sm:ml-auto">
           <input type="checkbox" className="size-5 accent-marca" checked={ok} onChange={(e) => salvar(estado, e.target.checked)} />
-          Conferi tudo e o lote está aprovado para lance
+          Conferi tudo e o carro está aprovado
         </label>
       </div>
     </div>

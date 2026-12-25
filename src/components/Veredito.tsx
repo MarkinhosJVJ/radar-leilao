@@ -3,7 +3,7 @@ import { Icone, type NomeIcone } from "./Icone";
 
 export const VEREDITO: Record<V, { titulo: string; sub: string; texto: string; fundo: string; ponto: string; icone: NomeIcone }> = {
   recomendado: { titulo: "Recomendado", sub: "Nada grave no lote, no edital e no processo", texto: "text-bom", fundo: "bg-bom-claro text-bom", ponto: "bg-bom", icone: "certo" },
-  atencao: { titulo: "Atenção", sub: "Confira os pontos antes do lance", texto: "text-alerta", fundo: "bg-alerta-claro text-alerta", ponto: "bg-alerta", icone: "alerta" },
+  atencao: { titulo: "Atenção", sub: "Confira os pontos antes de decidir", texto: "text-alerta", fundo: "bg-alerta-claro text-alerta", ponto: "bg-alerta", icone: "alerta" },
   nao_recomendado: { titulo: "Não recomendado", sub: "Tem risco grave para quem arremata", texto: "text-ruim", fundo: "bg-ruim-claro text-ruim", ponto: "bg-ruim", icone: "fechar" },
 };
 

@@ -14,7 +14,7 @@ import { normalizar } from "./texto";
 export type InfoDebitos = {
   /** true = você paga além do lance. */
   ficam: boolean;
-  fonte: "voce" | "edital" | "lei" | "sem-info";
+  fonte: "voce" | "edital" | "lei" | "sem-info" | "canal";
   /** Frase do edital/lote que decidiu (texto original). */
   trecho?: string;
   /** Soma dos débitos citados no edital/lote (valor aproximado, da data da consulta). */
@@ -124,6 +124,8 @@ export function analisarDebitos(l: {
   const { valor, trechos } = valorDosDebitos(textos);
   const base = { valor: l.ajustes?.debitos ?? valor, valorTrechos: trechos, editalLido: !!l.textoEdital?.trim() };
   if (l.ajustes?.debitosFicam != null) return { ...base, ficam: l.ajustes.debitosFicam, fonte: "voce" };
+  // Venda direta: o vendedor quita os débitos; o que sobra (multas pequenas) já entra como custo do canal.
+  if (l.tipo === "direta") return { ...base, valor: l.ajustes?.debitos ?? null, valorTrechos: [], ficam: l.ajustes?.debitos != null, fonte: l.ajustes?.debitos != null ? "voce" : "canal" };
   const nadaConsta = /d[ée]bitos em aberto:\s*nada consta/i.test(textos);
   if (l.tipo === "extrajudicial") {
     // " - " separa assuntos nesses anúncios ("IPVA 2026 PAGO - Regularização do motor por conta do comprador").

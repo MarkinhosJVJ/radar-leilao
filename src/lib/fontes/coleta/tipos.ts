@@ -31,6 +31,8 @@ export type LoteColetado = {
   campos: Extraido;
   /** Preenchido só em leilão extrajudicial: quem vende e as taxas fixas que o site informa (R$). */
   extrajudicial?: { origem: Origem; comitente: string; taxas?: number };
+  /** Preenchido só em venda direta (sem leilão). Sem `comprador` = o site não diz quem pode comprar. */
+  direta?: { comprador?: "cpf" | "cnpj"; comitente?: string };
   /** Para agregadores (Publicjud): o leiloeiro de verdade do lote. */
   leiloeiro?: { slug: string; nome: string; site: string };
 };

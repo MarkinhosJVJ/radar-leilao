@@ -6,7 +6,7 @@ export const maxDuration = 300;
 
 /**
  * Busca agendada na Vercel (vercel.json → schedules). Função privada: só o agendador da Vercel chama.
- * O nome do agendamento diz a fonte ("mega", "lance-judicial", "zuk", "superbid", "leiloes-judiciais", "publicjud", "degrau", "sishp", "supa" e "extra" = todos os sites daquela plataforma).
+ * O nome do agendamento diz a fonte ("mega", "lance-judicial", "zuk", "superbid", "leiloes-judiciais", "publicjud", "degrau", "sishp", "supa", "extra" e "direta" = todos os sites daquela plataforma).
  * Cada execução cabe em 5 minutos; o que sobrar fica para a próxima.
  */
 export const POST = handleSchedule(async (meta) => {

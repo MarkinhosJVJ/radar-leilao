@@ -190,7 +190,7 @@ export async function definirFipe(
 export async function marcarFavorito(id: number, favorito: boolean) {
   await exigirSessao();
   await atualizarLote(id, { favorito: favorito === true });
-  for (const p of [`/lote/${id}`, "/", "/banco-e-frota", "/favoritos"]) revalidatePath(p);
+  for (const p of [`/lote/${id}`, "/", "/banco-e-frota", "/venda-direta", "/favoritos"]) revalidatePath(p);
 }
 
 export async function salvarChecklist(id: number, itens: ItemConferencia[], conferido: boolean) {
@@ -227,6 +227,17 @@ export async function buscarBancoEFrota() {
   await exigirSessao();
   after(() =>
     varrer({ fontes: ["extra"], prazoMs: 270_000, log: (m) => console.log(`[coleta] ${m}`) })
+      .then(() => revalidatePath("/", "layout"))
+      .catch((e) => console.error("[coleta]", e)),
+  );
+  redirect("/coletas?iniciada=1");
+}
+
+/** Botão da aba "Venda direta": lê a vitrine da Guari. */
+export async function buscarVendaDireta() {
+  await exigirSessao();
+  after(() =>
+    varrer({ fontes: ["direta"], prazoMs: 270_000, log: (m) => console.log(`[coleta] ${m}`) })
       .then(() => revalidatePath("/", "layout"))
       .catch((e) => console.error("[coleta]", e)),
   );

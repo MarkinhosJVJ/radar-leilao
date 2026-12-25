@@ -5,8 +5,9 @@ import { buscarAgora } from "@/app/acoes";
 import { AtualizaSozinho } from "@/components/AtualizaSozinho";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { contarLotesPorFonte, ultimaPorFonte, ultimasColetas, varreduraEmAndamento } from "@/lib/coleta";
-import { FavoritoVip } from "@/components/FavoritoVip";
+import { FavoritoVip } from "@/components/FavoritoNavegador";
 import { CONECTORES } from "@/lib/fontes/coleta";
+import { canalDe } from "@/lib/raiox/canais";
 import { VIP } from "@/lib/fontes/vip";
 import { dataBR } from "@/lib/formato";
 
@@ -102,7 +103,7 @@ export default async function Coletas({ searchParams }: PageProps<"/coletas">) {
                 return (
                   <tr key={h.id} className="border-t border-slate-200 align-top">
                     <td className="py-1.5 pr-3 whitespace-nowrap">{dataBR(h.inicio, true)}</td>
-                    <td className="pr-3">{CONECTORES.find((c) => c.slug === h.fonte)?.nome ?? (h.fonte === VIP.slug ? VIP.nome : h.fonte)}</td>
+                    <td className="pr-3">{CONECTORES.find((c) => c.slug === h.fonte)?.nome ?? (h.fonte === VIP.slug ? VIP.nome : (canalDe(h.fonte)?.nome ?? h.fonte))}</td>
                     <td className="pr-3">
                       <span className={`rounded-sm px-2 py-0.5 font-semibold ${st.cor}`}>{st.txt}</span>
                     </td>

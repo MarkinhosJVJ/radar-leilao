@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { scriptVip } from "@/components/FavoritoVip";
+import { scriptVip } from "@/components/FavoritoNavegador";
 import { lerLoteVip, urlDoVip } from "./vip";
 
 const html = readFileSync(join(import.meta.dirname, "coleta", "__fixtures__", "vip-lote.html"), "utf8");

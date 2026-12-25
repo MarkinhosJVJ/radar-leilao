@@ -1,3 +1,4 @@
+import { foraDoJudicial } from "./canais";
 import type { Config, ProcessoRaioX, RaioX, Risco, LoteRaioX } from "./tipos";
 /** O que não dá para automatizar 100%: a ficha guia a pessoa e guarda o resultado. */
 export type ItemChecklist = { id: string; titulo: string; como: string; link?: string };
@@ -79,6 +80,36 @@ export const CHECKLIST_EXTRA: ItemChecklist[] = [
   },
 ];
 
+/** Ficha da venda direta (sem leilão). */
+export const CHECKLIST_DIRETA: ItemChecklist[] = [
+  {
+    id: "comprador",
+    titulo: "Seu cadastro pode comprar este carro",
+    como: "Confirme com o canal se o evento aceita CPF e se o seu cadastro já foi aprovado. Eles podem levar um dia para liberar.",
+  },
+  {
+    id: "laudo",
+    titulo: "Laudo cautelar lido",
+    como: "Peça o laudo completo. Veja se está aprovado ou com apontamentos: batida, chassi, motor trocado, pintura.",
+  },
+  {
+    id: "multas-restricoes",
+    titulo: "Débitos e restrições consultados",
+    como: "Peça a placa e consulte multas, IPVA, restrições e se já aparece registro de venda direta ou de leilão.",
+    link: "https://www.detran.sp.gov.br",
+  },
+  {
+    id: "visita",
+    titulo: "Carro visto, de preferência com mecânico",
+    como: "Agende a visita antes da oferta. Ligue o motor e confira chassi, câmbio, pneus e sinais de batida ou enchente.",
+  },
+  {
+    id: "dinheiro",
+    titulo: "Dinheiro na sua conta e limite definido",
+    como: "O pagamento é à vista e o prazo é curto. Só faça oferta com o valor já disponível na conta em seu nome.",
+  },
+];
+
 /**
  * O que o sistema já conferiu sozinho em cada item da ficha.
  * ok/problema = conferido pelo sistema; voce = depende de você (e o porquê).
@@ -122,13 +153,21 @@ export function conferenciaAutomatica({ lote, raiox, processo, leiloeiro, cfg }:
   const tem = (...ids: string[]) => riscos.filter((r) => ids.includes(r.id));
   const out: Record<string, ItemAuto> = {};
 
-  if (lote.tipo === "extrajudicial") {
+  if (foraDoJudicial(lote.tipo)) {
     const restr = tem("alienacao", "restricao", "adulteracao", "sinistro", "sucata");
     if (restr.length) out["multas-restricoes"] = { status: "problema", texto: `O texto do lote cita: ${lista(restr)}.` };
+    const laudo = lote.tipo === "direta" ? /laudo cautelar (aprovado|reprovado)/i.exec(lote.descricao ?? "")?.[1].toLowerCase() : undefined;
+    if (laudo) out.laudo = laudo === "aprovado" ? { status: "voce", texto: "O site mostra o laudo como aprovado. Leia o laudo completo." } : { status: "problema", texto: "O site mostra o laudo como reprovado. Leia o motivo." };
+    if (lote.tipo === "direta" && lote.comprador) {
+      out.comprador =
+        lote.comprador === "cpf"
+          ? { status: "ok", texto: "Este carro está aberto a CPF. Falta só o seu cadastro estar aprovado." }
+          : { status: "problema", texto: "Este canal só vende para CNPJ de comércio de veículos." };
+    }
     if (v.limites) {
       out.dinheiro = {
         status: "voce",
-        texto: `Pelo seu limite: até ${reais(v.limites.revenda)} para revender (${pctDe(cfg.extraLimiteRevendaPct)} da FIPE) ou ${reais(v.limites.uso)} para uso próprio (${pctDe(cfg.extraLimiteUsoPct)}).`,
+        texto: `Pelo seu limite: até ${reais(v.limites.revenda)} para revender (${pctDe(v.limites.pctRevenda)} da FIPE) ou ${reais(v.limites.uso)} para uso próprio (${pctDe(v.limites.pctUso)}).`,
       };
     }
     return out;

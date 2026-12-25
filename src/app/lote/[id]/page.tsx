@@ -15,10 +15,11 @@ import { Checklist } from "@/components/Checklist";
 import { FipePicker } from "@/components/FipePicker";
 import { COR_NIVEL, ROTULO_NIVEL, TEXTO_NIVEL, Veredito } from "@/components/Veredito";
 import { obterLote } from "@/lib/dados";
-import { ABA_EXTRA } from "@/lib/filtros-url";
+import { ABA_DIRETA, ABA_EXTRA } from "@/lib/filtros-url";
 import { brl, dataBR, paraInputData, pct } from "@/lib/formato";
 import { dataDoPreco, precoDa2aPraca } from "@/lib/raiox";
-import { CHECKLIST, CHECKLIST_EXTRA } from "@/lib/raiox/conferencia";
+import { canalDe, foraDoJudicial } from "@/lib/raiox/canais";
+import { CHECKLIST, CHECKLIST_DIRETA, CHECKLIST_EXTRA } from "@/lib/raiox/conferencia";
 
 const PRACA = { "1a": "1ª praça", "2a": "2ª praça", encerrado: "Encerrado", indefinida: "Não informada" } as const;
 
@@ -42,13 +43,15 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
   const aj = lote.ajustes ?? {};
   const de2a = precoDa2aPraca(v);
   const encerra = dataDoPreco(lote, v);
-  const extra = lote.tipo === "extrajudicial";
+  const direta = lote.tipo === "direta";
+  const extra = foraDoJudicial(lote.tipo);
+  const canal = direta ? canalDe(lote.fonte) : undefined;
   const nome = tituloLimpo(lote);
 
   return (
     <div className="space-y-6">
-      <Link href={extra ? ABA_EXTRA : "/"} className="inline-flex min-h-11 items-center gap-1 font-semibold text-marca">
-        <Icone nome="voltar" /> {extra ? "Banco e frota" : "Judicial"}
+      <Link href={direta ? ABA_DIRETA : extra ? ABA_EXTRA : "/"} className="inline-flex min-h-11 items-center gap-1 font-semibold text-marca">
+        <Icone nome="voltar" /> {direta ? "Venda direta" : extra ? "Banco e frota" : "Judicial"}
       </Link>
 
       <section className="cartao grid overflow-hidden md:grid-cols-[1.1fr_1fr]">
@@ -71,7 +74,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
           <Regua grande custo={v.custoTotal} fipe={lote.fipeValor} desconto={v.descontoFipePct} minimo={cfg.descontoMinimoPct} />
           <dl className="grid grid-cols-2 gap-4 border-y border-slate-200 py-3">
             <Dado k={de2a ? "Mínimo da 2ª praça" : v.origemLance.charAt(0).toUpperCase() + v.origemLance.slice(1)} v={brl(v.lanceBase)} />
-            <Dado k={extra ? "Leilão" : v.praca === "encerrado" ? "Encerrou em" : de2a || v.praca === "2a" ? "Data da 2ª praça" : PRACA[v.praca]} v={dataBR(encerra, true)} />
+            <Dado k={direta ? (v.praca === "encerrado" ? "Encerrou em" : "Encerra em") : extra ? "Leilão" : v.praca === "encerrado" ? "Encerrou em" : de2a || v.praca === "2a" ? "Data da 2ª praça" : PRACA[v.praca]} v={dataBR(encerra, true)} />
           </dl>
           {motivos.length ? (
             <ul className="space-y-1" aria-label="Por quê">
@@ -86,7 +89,8 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
             <p>{raiox.resumo}</p>
           )}
           <div className="mt-auto flex flex-wrap gap-2">
-            {lote.url && <a href={lote.url} target="_blank" rel="noopener noreferrer" className="botao">Ver no leiloeiro</a>}
+            {lote.url && <a href={lote.url} target="_blank" rel="noopener noreferrer" className="botao">{canal ? `Ver na ${canal.nome}` : "Ver no leiloeiro"}</a>}
+            {canal && <a href={canal.cadastro} target="_blank" rel="noopener noreferrer" className="botao-sec">Fazer cadastro</a>}
             {lote.editalUrl && <a href={lote.editalUrl} target="_blank" rel="noopener noreferrer" className="botao-sec">Edital</a>}
             {processo?.urlEsaj && <a href={processo.urlEsaj} target="_blank" rel="noopener noreferrer" className="botao-sec">Processo</a>}
           </div>
@@ -120,10 +124,10 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
               <Dado k="FIPE" v={lote.fipeValor ? `${brl(lote.fipeValor)}` : "—"} sub={lote.fipeModelo ? `${lote.fipeModelo}${lote.fipeReferencia ? `, ${lote.fipeReferencia}` : ""}${lote.fipeAuto && lote.fipeMinimo && lote.fipeMaximo && lote.fipeMinimo < lote.fipeMaximo ? `. Outras versões possíveis: de ${brl(lote.fipeMinimo)} a ${brl(lote.fipeMaximo)}` : ""}` : undefined} />
               {!extra && <Dado k="Avaliação judicial" v={brl(lote.avaliacao)} />}
-              <Dado k="Lance atual" v={brl(lote.lanceAtual)} />
+              {!direta && <Dado k="Lance atual" v={brl(lote.lanceAtual)} />}
               {extra ? (
                 <>
-                  <Dado k="Leilão" v={dataBR(lote.data2aPraca, true)} sub={`lance inicial ${brl(lote.lanceMinimo2a)}`} />
+                  <Dado k={direta ? "Encerra em" : "Leilão"} v={dataBR(lote.data2aPraca, true)} sub={`${direta ? "oferta no site" : "lance inicial"} ${brl(lote.lanceMinimo2a)}`} />
                   <Dado k="Custo sobre a FIPE" v={pct(v.limites?.pctFipe ?? null)} />
                 </>
               ) : (
@@ -211,7 +215,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
           <Bloco titulo="Local e visita">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
               <Dado k="Cidade" v={`${lote.cidade ?? "—"}/${lote.uf ?? "SP"}`} />
-              <Dado k="Onde o carro está" v={lote.localGuarda ?? "Ver no edital"} />
+              <Dado k="Onde o carro está" v={lote.localGuarda ?? (direta ? "Pergunte ao canal" : "Ver no edital")} />
             </dl>
             {(lote.localGuarda || lote.cidade) && (
               <a
@@ -225,10 +229,10 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
           </Bloco>
 
           {/* Conferência humana */}
-          <Bloco titulo="Conferência antes do lance" sub="O Radar confere o que consegue. O resto está explicado">
+          <Bloco titulo={direta ? "Conferência antes da oferta" : "Conferência antes do lance"} sub="O Radar confere o que consegue. O resto está explicado">
             <Checklist
               loteId={lote.id}
-              itens={extra ? CHECKLIST_EXTRA : CHECKLIST}
+              itens={direta ? CHECKLIST_DIRETA : extra ? CHECKLIST_EXTRA : CHECKLIST}
               salvos={conferencia?.itens ?? []}
               conferido={conferencia?.conferidoPorHumano ?? false}
               auto={auto}
@@ -242,7 +246,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
             <table className="w-full text-sm">
               <tbody>
                 <tr className="border-b border-slate-100">
-                  <td className="py-1.5">Lance ({v.origemLance})</td>
+                  <td className="py-1.5">{direta ? "Preço" : "Lance"} ({v.origemLance})</td>
                   <td className="py-1.5 text-right font-medium">{brl(v.lanceBase, 2)}</td>
                 </tr>
                 {v.custos.map((c) => (
@@ -272,19 +276,19 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
             )}
             {v.limites && (
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <Tile titulo={`Lance máximo para revender (${cfg.extraLimiteRevendaPct}% FIPE)`} valor={v.limites.revenda ? brl(v.limites.revenda) : "Não compensa"} />
-                <Tile titulo={`Lance máximo para uso próprio (${cfg.extraLimiteUsoPct}% FIPE)`} valor={v.limites.uso ? brl(v.limites.uso) : "Não compensa"} />
+                <Tile titulo={`${direta ? "Pague no máximo" : "Lance máximo"} para revender (${v.limites.pctRevenda}% FIPE)`} valor={v.limites.revenda ? brl(v.limites.revenda) : "Não compensa"} />
+                <Tile titulo={`${direta ? "Pague no máximo" : "Lance máximo"} para uso próprio (${v.limites.pctUso}% FIPE)`} valor={v.limites.uso ? brl(v.limites.uso) : "Não compensa"} />
               </div>
             )}
             <form action={salvarAjustes.bind(null, lote.id)} className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
               <p className="col-span-2 font-semibold">Simular e ajustar</p>
-              <Campo nome="lancePretendido" rotulo="Seu lance (R$)" valor={aj.lancePretendido} />
+              <Campo nome="lancePretendido" rotulo={direta ? "Sua oferta (R$)" : "Seu lance (R$)"} valor={aj.lancePretendido} />
               <Campo nome="remocao" rotulo="Remoção real (R$)" valor={aj.remocao} />
               <Campo nome="debitos" rotulo="Débitos no Detran (R$)" valor={aj.debitos} />
               <div>
                 <label className="rotulo" htmlFor="debitosFicam">Débitos ficam com você?</label>
                 <select id="debitosFicam" name="debitosFicam" className="campo" defaultValue={aj.debitosFicam == null ? "" : aj.debitosFicam ? "sim" : "nao"}>
-                  <option value="">Automático ({v.debitos.fonte === "lei" ? "regra legal: não" : v.debitos.fonte === "sem-info" ? "não informado: sim" : v.debitosFicam ? "edital: sim" : "edital: não"})</option>
+                  <option value="">Automático ({v.debitos.fonte === "canal" ? "o vendedor quita: não" : v.debitos.fonte === "lei" ? "regra legal: não" : v.debitos.fonte === "sem-info" ? "não informado: sim" : v.debitosFicam ? "edital: sim" : "edital: não"})</option>
                   <option value="sim">Sim</option>
                   <option value="nao">Não</option>
                 </select>

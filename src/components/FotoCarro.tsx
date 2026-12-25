@@ -11,7 +11,7 @@ export function FotoCarro({ fotos, alt, className = "", prioridade }: { fotos: s
       <div className={`grid place-items-center bg-slate-200 text-slate-600 ${className}`}>
         <div className="flex flex-col items-center gap-1 px-2 text-center">
           <Icone nome="camera" className="size-6" />
-          <span className="text-xs font-medium leading-tight">{fotos.length ? "Foto só no site do leiloeiro" : "Leiloeiro não publicou foto"}</span>
+          <span className="text-xs font-medium leading-tight">{fotos.length ? "Foto só no site do anúncio" : "Sem foto no anúncio"}</span>
         </div>
       </div>
     );

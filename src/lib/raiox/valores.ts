@@ -1,3 +1,4 @@
+import { canalDe, foraDoJudicial } from "./canais";
 import { analisarDebitos, decidirDebitos } from "./debitos";
 import { normalizar } from "./texto";
 import type { Config, Custo, LoteRaioX, Praca, Valores } from "./tipos";
@@ -83,24 +84,29 @@ export function calcularValores(lote: LoteRaioX, cfg: Config, agora = new Date()
     origemLance = "lance mínimo vigente";
   }
 
-  const extra = lote.tipo === "extrajudicial";
-  if (extra && origemLance.startsWith("lance mínimo")) origemLance = "lance inicial";
+  const direta = lote.tipo === "direta";
+  const extra = foraDoJudicial(lote.tipo);
+  const canal = direta ? canalDe(lote.fonte) : undefined;
+  if (extra && origemLance.startsWith("lance mínimo")) origemLance = direta ? "oferta no site" : "lance inicial";
 
-  const comissaoPct = lote.comissaoPct ?? cfg.comissaoPct;
+  const comissaoPct = lote.comissaoPct ?? (direta ? (canal?.comissaoPct ?? 0) : cfg.comissaoPct);
   const comissao = lanceBase != null ? r2((lanceBase * comissaoPct) / 100) : null;
 
   const debitos = analisarDebitos(lote);
   const debitosFicam = debitos.ficam;
 
   const custos: Custo[] = [];
-  if (comissao != null) custos.push({ nome: `Comissão do leiloeiro (${comissaoPct}%)`, valor: comissao, estimado: false });
+  if (direta) {
+    if (comissao) custos.push({ nome: `Taxa sobre o preço (${comissaoPct}%)`, valor: comissao, estimado: true });
+  } else if (comissao != null) custos.push({ nome: `Comissão do leiloeiro (${comissaoPct}%)`, valor: comissao, estimado: false });
   custos.push({
     nome: "Remoção / guincho",
     valor: ajustes.remocao ?? cfg.custoRemocao,
     estimado: ajustes.remocao == null,
   });
   if (extra) {
-    custos.push({ nome: "Taxas do leiloeiro (pátio, documentação)", valor: lote.taxas ?? cfg.extraTaxas, estimado: lote.taxas == null });
+    if (canal) custos.push({ ...canal.taxa, estimado: true });
+    else if (!direta) custos.push({ nome: "Taxas do leiloeiro (pátio, documentação)", valor: lote.taxas ?? cfg.extraTaxas, estimado: lote.taxas == null });
     if (lote.uf && lote.uf.toUpperCase() !== "SP") custos.push({ nome: lote.uf === "?" ? "Frete (local não informado)" : `Frete de ${lote.uf.toUpperCase()} para SP`, valor: cfg.extraFrete, estimado: true });
     custos.push({ nome: "Reserva para reparos", valor: cfg.extraReparos, estimado: true });
   }
@@ -122,11 +128,15 @@ export function calcularValores(lote: LoteRaioX, cfg: Config, agora = new Date()
   // Lance máximo = o que sobra do limite depois dos custos fixos e da comissão.
   const fixos = custos.reduce((s, c) => s + c.valor, 0) - (comissao ?? 0);
   const lanceAte = (pct: number) => Math.max(0, Math.floor(((fipe ?? 0) * pct) / 100 - fixos) / (1 + comissaoPct / 100));
+  const pctRevenda = direta ? cfg.diretaLimiteRevendaPct : cfg.extraLimiteRevendaPct;
+  const pctUso = direta ? cfg.diretaLimiteUsoPct : cfg.extraLimiteUsoPct;
   const limites =
     extra && fipe
       ? {
-          revenda: Math.floor(lanceAte(cfg.extraLimiteRevendaPct)),
-          uso: Math.floor(lanceAte(cfg.extraLimiteUsoPct)),
+          pctRevenda,
+          pctUso,
+          revenda: Math.floor(lanceAte(pctRevenda)),
+          uso: Math.floor(lanceAte(pctUso)),
           pctFipe: custoTotal != null ? r2((custoTotal / fipe) * 100) : null,
         }
       : null;

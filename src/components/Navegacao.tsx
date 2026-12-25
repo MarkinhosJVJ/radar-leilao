@@ -7,6 +7,7 @@ import { Placa } from "./Placa";
 const ABAS: { href: string; rotulo: string; curto: string; icone: NomeIcone; tambem?: string[] }[] = [
   { href: "/", rotulo: "Judicial", curto: "Judicial", icone: "martelo" },
   { href: "/banco-e-frota", rotulo: "Banco e frota", curto: "Banco", icone: "banco" },
+  { href: "/venda-direta", rotulo: "Venda direta", curto: "Direta", icone: "chave" },
   { href: "/favoritos", rotulo: "Favoritos", curto: "Favoritos", icone: "estrela" },
   { href: "/coletas", rotulo: "Buscas", curto: "Buscas", icone: "radar", tambem: ["/importar"] },
   { href: "/config", rotulo: "Ajustes", curto: "Ajustes", icone: "ajustes" },
@@ -40,12 +41,23 @@ export function Navegacao({ children }: { children?: React.ReactNode }) {
               );
             })}
           </nav>
-          <div className="ml-auto">{children}</div>
+          <div className="ml-auto flex items-center gap-1">
+            {children}
+            {/* No celular o rodapé comporta cinco abas; os ajustes ficam aqui em cima. */}
+            <Link
+              href="/config"
+              aria-label="Ajustes"
+              aria-current={caminho === "/config" ? "page" : undefined}
+              className={`-mr-2 grid size-11 place-items-center rounded-md md:hidden ${caminho === "/config" ? "text-marca" : "text-slate-600"}`}
+            >
+              <Icone nome="ajustes" className="size-6" />
+            </Link>
+          </div>
         </div>
       </header>
       <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-300 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
         <ul className="grid grid-cols-5">
-          {ABAS.map((a) => {
+          {ABAS.filter((a) => a.href !== "/config").map((a) => {
             const on = ativa(caminho, a);
             return (
               <li key={a.href}>

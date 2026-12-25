@@ -40,7 +40,7 @@ function processoParaRaioX(p: Processo | null) {
 export type { Filtros, LoteComRaioX } from "@/lib/filtros";
 
 /** Os lotes de uma aba (judicial ou banco e frota) com o raio-X já calculado, e a configuração usada. */
-export async function carregarLotes(tipo: "judicial" | "extrajudicial" | "favoritos" = "judicial"): Promise<{ itens: LoteComRaioX[]; cfg: Config }> {
+export async function carregarLotes(tipo: "judicial" | "extrajudicial" | "direta" | "favoritos" = "judicial"): Promise<{ itens: LoteComRaioX[]; cfg: Config }> {
   const db = await getDb();
   const cfg = await getConfig();
   const rows = await db

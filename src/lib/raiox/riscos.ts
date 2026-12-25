@@ -1,3 +1,4 @@
+import { canalDe, foraDoJudicial } from "./canais";
 import { normalizar, trecho } from "./texto";
 import type { Config, LoteRaioX, Nivel, ProcessoRaioX, Risco, Valores } from "./tipos";
 
@@ -238,7 +239,7 @@ export function riscosDoLote(lote: LoteRaioX): Risco[] {
   const ids = new Set(doLote.map((r) => r.id));
   const doEdital = aplicar(REGRAS_LOTE, edital, "edital").filter((r) => !ids.has(r.id));
   const out = [...doLote, ...doEdital];
-  if (lote.tipo === "extrajudicial") {
+  if (foraDoJudicial(lote.tipo)) {
     // Os textos padrão falam de juiz e processo; aqui não há nenhum dos dois.
     for (const r of out) {
       if (r.id === "sem-documento") Object.assign(r, { curto: "confirme quem regulariza", detalhe: "Documento não acompanha. Confirme com o leiloeiro quem emite e quem paga a regularização." });
@@ -280,9 +281,9 @@ export function riscosDoLote(lote: LoteRaioX): Risco[] {
       id: "sem-fotos",
       nivel: "medio",
       titulo: "Sem fotos do carro",
-      curto: "só dê lance depois de ver",
+      curto: lote.tipo === "direta" ? "só faça oferta depois de ver" : "só dê lance depois de ver",
       detalhe:
-        "O leiloeiro não publicou fotos (comum quando o carro fica com o depositário). Agende a visitação ou peça fotos ao leiloeiro antes do lance.",
+        lote.tipo === "direta" ? "O Radar não recebeu fotos. Abra o anúncio e veja as fotos no site antes da oferta." : "O leiloeiro não publicou fotos (comum quando o carro fica com o depositário). Agende a visitação ou peça fotos ao leiloeiro antes do lance.",
       fonte: "lote",
     });
   }
@@ -391,7 +392,9 @@ export function riscosDoProcesso(proc: ProcessoRaioX | null, temNumero: boolean,
 
 export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora: Date): Risco[] {
   const out: Risco[] = [];
-  const extra = lote.tipo === "extrajudicial";
+  const direta = lote.tipo === "direta";
+  const extra = foraDoJudicial(lote.tipo);
+  if (direta) out.push(...riscosDaVendaDireta(lote));
   if (!lote.fipeValor) {
     out.push({
       id: "sem-fipe",
@@ -406,22 +409,22 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
   }
   if (lote.fipeValor && extra) {
     const pct = v.limites?.pctFipe;
-    if (pct != null && pct > cfg.extraLimiteUsoPct) {
+    if (pct != null && pct > v.limites!.pctUso) {
       out.push({
         id: "acima-limite",
         nivel: "critico",
-        titulo: `Custo passa de ${cfg.extraLimiteUsoPct}% da FIPE`,
+        titulo: `Custo passa de ${v.limites!.pctUso}% da FIPE`,
         curto: `já está em ${Math.round(pct)}%`,
-        detalhe: "Com comissão, taxas e reparos, não compensa nem para uso próprio.",
+        detalhe: "Com taxas e reparos, não compensa nem para uso próprio.",
         fonte: "valores",
       });
-    } else if (pct != null && pct > cfg.extraLimiteRevendaPct) {
+    } else if (pct != null && pct > v.limites!.pctRevenda) {
       out.push({
         id: "so-uso",
         nivel: "medio",
         titulo: "Só compensa para uso próprio",
         curto: `custo em ${Math.round(pct)}% da FIPE`,
-        detalhe: `Para revender, o custo total deveria ficar em até ${cfg.extraLimiteRevendaPct}% da FIPE.`,
+        detalhe: `Para revender, o custo total deveria ficar em até ${v.limites!.pctRevenda}% da FIPE.`,
         fonte: "valores",
       });
     }
@@ -467,14 +470,14 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
       fonte: "valores",
     });
   }
-  out.push(riscoDebitos(v, extra));
+  if (!direta || v.debitos.fonte === "voce") out.push(riscoDebitos(v, extra));
   if (v.praca === "encerrado") {
     out.push({
       id: "encerrado",
       nivel: "info",
-      titulo: "Leilão encerrado",
+      titulo: direta ? "Oferta encerrada" : "Leilão encerrado",
       curto: "já passou",
-      detalhe: extra ? "A data do leilão já passou." : "A data da 2ª praça já passou.",
+      detalhe: direta ? "O prazo de ofertas já passou." : extra ? "A data do leilão já passou." : "A data da 2ª praça já passou.",
       fonte: "valores",
     });
   } else if (v.praca === "1a") {
@@ -541,12 +544,48 @@ export function riscosDeValores(lote: LoteRaioX, v: Valores, cfg: Config, agora:
   return out;
 }
 
+/** Quem pode comprar e as regras do canal. */
+function riscosDaVendaDireta(lote: LoteRaioX): Risco[] {
+  const canal = canalDe(lote.fonte);
+  const out: Risco[] = (canal?.regras ?? []).map((r) => ({ ...r, fonte: "valores" as const }));
+  if (/laudo cautelar reprovado/i.test(lote.descricao ?? "")) {
+    out.push({
+      id: "laudo-reprovado",
+      nivel: "alto",
+      titulo: "Laudo cautelar reprovado",
+      curto: "o próprio site avisa: leia o laudo",
+      detalhe: "Reprovação costuma ser batida na estrutura, chassi ou motor com problema. O carro vale menos na revenda e o seguro pode recusar. Abra o laudo antes de qualquer oferta.",
+      fonte: "lote",
+    });
+  }
+  if (lote.comprador === "cnpj") {
+    out.push({
+      id: "so-cnpj",
+      nivel: "alto",
+      titulo: "Só vende para CNPJ de revenda",
+      curto: "com CPF você não consegue comprar",
+      detalhe: "O canal só aceita empresa do setor (comércio de veículos usados, CNAE 4511-1/02). MEI não pode ter essa atividade.",
+      fonte: "valores",
+    });
+  } else if (lote.comprador !== "cpf") {
+    out.push({
+      id: "comprador-a-confirmar",
+      nivel: "medio",
+      titulo: "Confirme se aceita CPF",
+      curto: "alguns eventos são só para revenda",
+      detalhe: `${canal?.nome ?? "O canal"} tem eventos abertos a qualquer pessoa e outros só para empresas do setor. Este anúncio não diz de qual é: pergunte antes.`,
+      fonte: "valores",
+    });
+  }
+  return out;
+}
+
 /** Dá para confiar no valor FIPE usado? */
 function riscosDaFipe(lote: LoteRaioX, v: Valores, cfg: Config): Risco[] {
   const fipe = lote.fipeValor!;
   const out: Risco[] = [];
   // A avaliação foi feita por quem viu o carro: muito abaixo da FIPE = carro ruim ou versão errada.
-  if (lote.tipo !== "extrajudicial" && lote.avaliacao && lote.avaliacao < fipe * 0.5) {
+  if (!foraDoJudicial(lote.tipo) && lote.avaliacao && lote.avaliacao < fipe * 0.5) {
     out.push({
       id: "avaliacao-baixa",
       nivel: "alto",
@@ -590,7 +629,7 @@ export function riscoDebitos(v: Valores, extra = false): Risco {
   const d = v.debitos;
   const quanto = d.valor != null ? reais(d.valor) : null;
   const deOnde =
-    d.fonte === "voce" ? "você marcou" : d.fonte === "sem-info" ? "o lote não informa; fora do judicial, conte com pagar" : d.fonte === "edital" ? "o edital diz" : "regra legal; o edital não trata disso";
+    d.fonte === "voce" ? "você informou" : d.fonte === "sem-info" ? "o lote não informa; fora do judicial, conte com pagar" : d.fonte === "edital" ? "o edital diz" : "regra legal; o edital não trata disso";
   const fonte = d.fonte === "edital" ? ("edital" as const) : ("valores" as const);
   const valores = d.valorTrechos.length ? ` Valores citados: ${d.valorTrechos.join(" ")}` : "";
   if (d.ficam && d.valor === 0) {

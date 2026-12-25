@@ -34,6 +34,10 @@ export type Config = {
   extraLimiteRevendaPct: number;
   /** Banco/frota: custo total máximo para uso próprio (% da FIPE). */
   extraLimiteUsoPct: number;
+  /** Venda direta: custo total máximo para revender (% da FIPE). */
+  diretaLimiteRevendaPct: number;
+  /** Venda direta: custo total máximo para uso próprio (% da FIPE). */
+  diretaLimiteUsoPct: number;
   /** Quanto você pode gastar no total (R$). 0 = sem limite. */
   orcamentoMaximo: number;
   /** Quanto você tem para a entrada (R$). 0 = sem limite. */
@@ -55,14 +59,21 @@ export const CONFIG_PADRAO: Config = {
   extraFrete: 1500,
   extraLimiteRevendaPct: 65,
   extraLimiteUsoPct: 80,
+  // Sem marca de leilão o carro vale mais na revenda, então dá para pagar um pouco mais.
+  diretaLimiteRevendaPct: 75,
+  diretaLimiteUsoPct: 90,
   orcamentoMaximo: 0,
   entradaDisponivel: 0,
 };
 
 /** O mínimo do lote que o raio-X precisa. Bate com a tabela `lotes`. */
 export type LoteRaioX = {
-  /** judicial (padrão) | extrajudicial */
+  /** judicial (padrão) | extrajudicial | direta */
   tipo?: string | null;
+  /** De onde veio; na venda direta, diz o canal e as regras dele. */
+  fonte?: string | null;
+  /** Venda direta: cpf | cnpj | vazio (não informado). */
+  comprador?: string | null;
   /** Extrajudicial: taxas fixas informadas pelo site (R$). */
   taxas?: number | null;
   titulo: string;
@@ -117,8 +128,8 @@ export type Custo = { nome: string; valor: number; estimado: boolean };
 export type Praca = "1a" | "2a" | "encerrado" | "indefinida";
 
 export type Valores = {
-  /** Banco/frota: até quanto dar de lance para o custo total caber no limite (null no judicial ou sem FIPE). */
-  limites: { revenda: number; uso: number; pctFipe: number | null } | null;
+  /** Banco/frota e venda direta: até quanto pagar para o custo total caber no limite (null no judicial ou sem FIPE). */
+  limites: { revenda: number; uso: number; pctFipe: number | null; pctRevenda: number; pctUso: number } | null;
   praca: Praca;
   /** Lance usado nas contas e de onde ele veio. */
   lanceBase: number | null;

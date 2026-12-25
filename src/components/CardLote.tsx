@@ -3,6 +3,7 @@ import type { LoteComRaioX } from "@/lib/dados";
 import { diaSP, horaSP, rotuloDia } from "@/lib/filtros-url";
 import { brl } from "@/lib/formato";
 import { dataDoPreco, precoDa2aPraca, type Risco } from "@/lib/raiox";
+import { foraDoJudicial } from "@/lib/raiox/canais";
 import { fotosDoCarro, tituloLimpo } from "@/lib/titulo";
 import { BotaoFavorito } from "./BotaoFavorito";
 import { FotoCarro } from "./FotoCarro";
@@ -18,13 +19,14 @@ export function motivosPrincipais(riscos: Risco[], n = 3): Risco[] {
 export function CardLote({ item, descontoMinimo, prioridade }: { item: LoteComRaioX; descontoMinimo: number; prioridade?: boolean }) {
   const { lote, raiox } = item;
   const v = raiox.valores;
-  const extra = lote.tipo === "extrajudicial";
+  const direta = lote.tipo === "direta";
+  const extra = foraDoJudicial(lote.tipo);
   const de2a = precoDa2aPraca(v);
   const nome = tituloLimpo(lote);
   const ver = VEREDITO[raiox.veredito];
   const motivos = motivosPrincipais(raiox.riscos, 2);
   const local = [lote.cidade, lote.uf && lote.uf !== "?" ? lote.uf : null].filter(Boolean).join(", ") || "Cidade não informada";
-  const rotuloLance = v.origemLance === "lance atual" ? "Lance atual" : v.origemLance === "seu lance pretendido" ? "Seu lance" : extra ? "Lance inicial" : de2a || v.praca === "2a" ? "Mínimo da 2ª praça" : "Lance mínimo";
+  const rotuloLance = v.origemLance === "lance atual" ? "Lance atual" : v.origemLance === "seu lance pretendido" ? "Seu lance" : direta ? "Oferta no site" : extra ? "Lance inicial" : de2a || v.praca === "2a" ? "Mínimo da 2ª praça" : "Lance mínimo";
 
   return (
     <article className="cartao group relative flex flex-col overflow-hidden focus-within:border-marca hover:border-slate-400">
@@ -53,7 +55,7 @@ export function CardLote({ item, descontoMinimo, prioridade }: { item: LoteComRa
         <Regua custo={v.custoTotal} fipe={lote.fipeValor} desconto={v.descontoFipePct} minimo={descontoMinimo} />
         <dl className="space-y-0.5 text-sm">
           <Linha k={rotuloLance} v={brl(v.lanceBase)} />
-          {v.limites && <Linha k="Seu lance máximo" v={v.limites.uso ? `${brl(v.limites.revenda || v.limites.uso)}${v.limites.revenda ? " para revender" : " para usar"}` : "não compensa"} />}
+          {v.limites && <Linha k={direta ? "Pague no máximo" : "Seu lance máximo"} v={v.limites.uso ? `${brl(v.limites.revenda || v.limites.uso)}${v.limites.revenda ? " para revender" : " para usar"}` : "não compensa"} />}
         </dl>
         {motivos.length > 0 && (
           <ul className="mt-auto space-y-1 border-t border-slate-200 pt-2.5 text-sm" aria-label="Principais pontos">
