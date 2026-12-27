@@ -45,7 +45,8 @@ export function lerCartoesSodre(cartoes: CartaoSodre[]): Resumo[] {
       url: c.href,
       titulo,
       judicial: !!vara || /\(TJ\)/.test(c.texto),
-      ...cidadeUf(local),
+      // "GUARULHOS I / SP" é o pátio 1 de Guarulhos.
+      ...cidadeUf(local?.replace(/\s+[IVX]+(?=\s*\/)/, "")),
       foto: c.foto,
       campos,
     });

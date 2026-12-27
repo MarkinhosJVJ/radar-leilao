@@ -87,3 +87,8 @@ describe("decodificar", () => {
     expect(decodificar(new TextEncoder().encode("São Paulo"))).toBe("São Paulo");
   });
 });
+
+it("tira o número do pátio do nome da cidade", () => {
+  const texto = "Leilão 29393 - 0001\n4128\nHONDA CITY 15/15\n(TJ) - 2ª VARA ESTADUAL\n26/01/27 11:00\n30 dias\nLance inicial (R$)\n38.463,60\nGUARULHOS I / SP\n-";
+  expect(lerCartoesSodre([{ href: "https://leilao.sodresantoro.com.br/leilao/29393/lote/2834962/", texto }])[0]).toMatchObject({ cidade: "Guarulhos", uf: "SP" });
+});
