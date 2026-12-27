@@ -110,7 +110,7 @@ export const sodreExtra: Conector & { _cache: Map<string, LoteColetado> } = {
   async listar() {
     this._cache.clear();
     await comNavegador("sodresantoro.com.br", async (abrir) => {
-      for (const categoria of ["carros", "utilitarios leves"]) {
+      for (const categoria of ["carros", "utilitarios leves", "van leve"]) {
         await abrir(lista(categoria), async (page) => {
           // A página faz várias buscas (contagens, filtros): a que interessa é a que traz lotes.
           const r = await page

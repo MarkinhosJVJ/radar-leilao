@@ -151,6 +151,12 @@ describe("filtros", () => {
     expect(ehCarro("REB/Facchini SRF CB, ano/modelo 2002/2003")).toBe(false);
     expect(ehCarro("VW/16.170 BT Diesel, 1994 / 1994, cor branca")).toBe(false);
     expect(ehCarro("Volkswagen 24.280 Constellation")).toBe(false);
+    // Textos reais da Sodré: "cilindradas" também aparece em carro.
+    expect(ehCarro("Honda City LX CVT, placa final 5, com capacidade para 05 passageiros, com 1.496 cilindradas.")).toBe(true);
+    expect(ehCarro("Land Rover Evoque, potência de 190, 2179 cilindradas, à diesel")).toBe(true);
+    expect(ehCarro("Chevrolet Classic LS, com 1.000 cilindradas")).toBe(true);
+    expect(ehCarro("Honda NXR, com 160 cilindradas")).toBe(false);
+    expect(ehCarro("Veículo Yamaha, 02 passageiros, com 249 cilindradas")).toBe(false);
     expect(ehCarro("VW/Gol 1.0, preço R$ 16.170")).toBe(true);
   });
   it("cidade e UF", () => {
@@ -158,6 +164,7 @@ describe("filtros", () => {
     expect(cidadeUf("Rua Guiomar Novaes, Araçatuba, SP")).toEqual({ cidade: "Araçatuba", uf: "SP" });
     // A Mega usa "NI"/"SI" quando não informa o estado: não é estado, fica vazio (e o lote não é descartado).
     expect(cidadeUf("Não Informando - NI")).toEqual({});
+    expect(cidadeUf("Rod. Anhanguera, Km 306,5 - Ribeirão Preto/SP")).toEqual({ cidade: "Ribeirão Preto", uf: "SP" });
     expect(cidadeUf("Sem Informação / SI")).toEqual({});
   });
 });

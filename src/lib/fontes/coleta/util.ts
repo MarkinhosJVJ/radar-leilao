@@ -52,6 +52,7 @@ export function cidadeUf(s: string | undefined): { cidade?: string; uf?: string 
   const m = /([A-Za-zÀ-ú' .-]{2,60}?)\s*[,/–-]\s*([A-Z]{2})\b/.exec(s ?? "");
   if (!m || !UFS.has(m[2])) return {};
   const cidade = m[1]
+    .replace(/^[\s.-]+/, "")
     .trim()
     .toLowerCase()
     .replace(/(^|\s)\S/g, (c) => c.toUpperCase())
@@ -62,9 +63,12 @@ export function cidadeUf(s: string | undefined): { cidade?: string; uf?: string 
 const NAO_CARRO =
   /\b(moto|motos|motocicleta|motoneta|ciclomotor|caminhao|caminhoes|cavalo mecanico|trator|empilhadeira|retroescavadeira|reboque|semi-?reboque|semirreboque|carreta|onibus|micro-?onibus|aeronave|aviao|helicoptero|barco|lancha|embarcacao|jet ?ski|maquina|escavadeira|colheitadeira|bicicleta|quadriciclo)\b/;
 
-/** Modelos de moto que costumam aparecer sem a palavra "moto" (Honda CG/Biz, Yamaha Fazer...). */
+/**
+ * Modelos de moto que costumam aparecer sem a palavra "moto" (Honda CG/Biz, Yamaha Fazer...).
+ * "160 cilindradas" é moto; "1.496 cilindradas" é carro (a Sodré escreve assim nos judiciais).
+ */
 const MODELO_MOTO =
-  /\b(honda|yamaha|suzuki|kawasaki|dafra|shineray|haojue|harley|triumph|ducati|ktm)\b[\s/-]*(c ?100|biz|cg|titan|fan|pop|start|xre|cb ?\d*|cbr|nxr|bros|pcx|lead|elite|nc ?\d+|fazer|factor|ybr|xtz|lander|crosser|neo|crypton|nmax|xmax|mt ?\d+|r\d+|yes|intruder|burgman|gsx|ninja|z\d+|versys|next|citycom|jet|worker|iron|sportster)\b|\b(cilindradas)\b/;
+  /\b(honda|yamaha|suzuki|kawasaki|dafra|shineray|haojue|harley|triumph|ducati|ktm)\b[\s/-]*(c ?100|biz|cg|titan|fan|pop|start|xre|cb ?\d*|cbr|nxr|bros|pcx|lead|elite|nc ?\d+|fazer|factor|ybr|xtz|lander|crosser|neo|crypton|nmax|xmax|mt ?\d+|r\d+|yes|intruder|burgman|gsx|ninja|z\d+|versys|next|citycom|jet|worker|iron|sportster)\b|(?<![\d.,])\d{2,3} cilindradas\b/;
 
 /** É carro de passeio / utilitário leve? (exclui motos, caminhões, máquinas, barcos). */
 /** Reboque ("REB/Facchini") e caminhão VW pelo número ("VW/16.170", "Volkswagen 24.280"). */

@@ -143,7 +143,8 @@ async function coletarFonte(db: DB, c: Conector, op: OpcoesVarredura, fim: numbe
           continue;
         }
         // A listagem pode não dizer o estado ("não informado"); a página do lote diz.
-        if (!r.foraDeSP && d.campos.uf && d.campos.uf.toUpperCase() !== "SP") {
+        // Se o lote já está no radar, atualiza mesmo assim: senão ele fica parado com o lugar errado.
+        if (!daFonte.length && !r.foraDeSP && d.campos.uf && d.campos.uf.toUpperCase() !== "SP") {
           n.ignorados++;
           continue;
         }
