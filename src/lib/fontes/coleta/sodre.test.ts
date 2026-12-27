@@ -92,3 +92,10 @@ it("tira o número do pátio do nome da cidade", () => {
   const texto = "Leilão 29393 - 0001\n4128\nHONDA CITY 15/15\n(TJ) - 2ª VARA ESTADUAL\n26/01/27 11:00\n30 dias\nLance inicial (R$)\n38.463,60\nGUARULHOS I / SP\n-";
   expect(lerCartoesSodre([{ href: "https://leilao.sodresantoro.com.br/leilao/29393/lote/2834962/", texto }])[0]).toMatchObject({ cidade: "Guarulhos", uf: "SP" });
 });
+
+it("lê a comissão e as taxas de vistoria e remoção do judicial", () => {
+  const html = "<ul><li>Comissão: 8.00% do valor do lance</li><li>Outros Débitos: 450,00</li></ul><p>Descrição Detalhada</p><p>Honda Civic</p><p>Dados sujeitos a alteração.</p>";
+  const d = lerDetalheSodre(html, { idExterno: "sodre-1", url: "https://leilao.sodresantoro.com.br/leilao/1/lote/1/", titulo: "HONDA CIVIC LXS 07/07", judicial: true });
+  expect(d.campos.comissaoPct).toBe(8);
+  expect(d.taxas).toBe(450);
+});

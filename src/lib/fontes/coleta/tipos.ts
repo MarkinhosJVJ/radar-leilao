@@ -29,6 +29,8 @@ export type LoteColetado = {
   editalUrl?: string;
   localGuarda?: string;
   campos: Extraido;
+  /** Taxas fixas (R$) que o site cobra além da comissão, em leilão judicial. */
+  taxas?: number;
   /** Preenchido só em leilão extrajudicial: quem vende e as taxas fixas que o site informa (R$). */
   extrajudicial?: { origem: Origem; comitente: string; taxas?: number };
   /** Preenchido só em venda direta (sem leilão). Sem `comprador` = o site não diz quem pode comprar. */

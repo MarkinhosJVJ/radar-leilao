@@ -40,14 +40,21 @@ export type LoteSodre = {
 
 const num = (s?: string | null) => Number(s) || undefined;
 
-/** "Comissão: 5.00% ..., Depósito de Bens: R$ 2.350,00, Outros Débitos: 123,00, Sedex: ..." → 2473 */
+/** Envio dos documentos para SP (tabela das Condições de Venda). */
+const SEDEX_SP = 36;
+
+/** "Depósito de Bens: R$ 2.350,00, Logística e/ou Despachante: 2.900,00, Outros Débitos: 123,00, Sedex: ..." → soma, com o Sedex para SP */
 export function taxasSodre(s: string | null | undefined): number | undefined {
   const t = s ?? "";
-  const v = [/Dep[^:]{1,8}sito de Bens:\s*(?:R\$\s*)?([\d.]+,\d{2})/i, /Outros D[^:]{1,8}bitos:\s*(?:R\$\s*)?([\d.]+,\d{2})/i]
+  const v = [
+    /Dep[^:]{1,8}sito de Bens:\s*(?:R\$\s*)?([\d.]+,\d{2})/i,
+    /Log[^:]{1,8}stica[^:]{0,24}:\s*(?:R\$\s*)?([\d.]+,\d{2})/i,
+    /Outros D[^:]{1,8}bitos:\s*(?:R\$\s*)?([\d.]+,\d{2})/i,
+  ]
     .map((re) => re.exec(t)?.[1])
     .filter((x): x is string => !!x)
     .map((x) => Number(x.replace(/\./g, "").replace(",", ".")));
-  return v.length ? v.reduce((a, b) => a + b, 0) : undefined;
+  return v.length ? v.reduce((a, b) => a + b, /Sedex:/i.test(t) ? SEDEX_SP : 0) : undefined;
 }
 
 const maiusculas = (s: string) => s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());

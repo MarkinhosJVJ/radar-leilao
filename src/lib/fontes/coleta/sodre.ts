@@ -3,6 +3,7 @@ import { extrairNumeroCNJ } from "@/lib/fontes/esaj";
 import { dataHora, dinheiro, extrairDoTexto, type Extraido } from "@/lib/importar/extrair";
 import { baixar } from "./http";
 import { comNavegador } from "./navegador";
+import { taxasSodre } from "./sodre-extra";
 import type { Conector, LoteColetado, Resumo } from "./tipos";
 import { aposRotulo, cidadeUf, completar, definidos, linhas, trechoEntre } from "./util";
 
@@ -85,6 +86,8 @@ export function lerDetalheSodre(html: string, r: Resumo): LoteColetado {
     }
   }
 
+  // "Comissão: 8.00% do valor do lance" + "Outros Débitos: 450,00" (vistoria e remoção, pagas ao leiloeiro).
+  const comissao = /Comiss[^:]{1,6}o:\s*(\d+(?:[.,]\d+)?)\s*%/i.exec(texto)?.[1];
   const km = Number((aposRotulo(ls, /^KM:?$/i) ?? "").replace(/\D/g, "")) || undefined;
   const cor = aposRotulo(ls, /^Cor:?$/i);
   const combustivel = aposRotulo(ls, /^Combust[íi]vel:?$/i);
@@ -117,6 +120,7 @@ export function lerDetalheSodre(html: string, r: Resumo): LoteColetado {
         vara: vara ?? r.campos?.vara,
         ...local,
         km,
+        comissaoPct: comissao ? Number(comissao.replace(",", ".")) : undefined,
         cor: doTexto.cor ?? cor,
         combustivel: doTexto.combustivel ?? combustivel,
         lanceAtual: lanceAtual ?? r.campos?.lanceAtual,
@@ -134,6 +138,7 @@ export function lerDetalheSodre(html: string, r: Resumo): LoteColetado {
     fotos: fotos.length ? fotos : r.foto ? [r.foto] : [],
     editalUrl,
     localGuarda,
+    taxas: taxasSodre(texto),
     campos,
   };
 }

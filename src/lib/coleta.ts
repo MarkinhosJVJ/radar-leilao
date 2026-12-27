@@ -268,7 +268,7 @@ async function gravar(db: DB, c: Conector, fonteId: number, d: LoteColetado): Pr
     origem: d.extrajudicial?.origem,
     comitente: d.direta?.comitente ?? d.extrajudicial?.comitente,
     comprador: d.direta?.comprador,
-    taxas: d.extrajudicial?.taxas,
+    taxas: d.extrajudicial?.taxas ?? d.taxas,
     vistoNaFonteEm: agora,
     detalhadoEm: agora,
   };

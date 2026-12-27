@@ -113,8 +113,11 @@ export function calcularValores(lote: LoteRaioX, cfg: Config, agora = new Date()
     if (lote.uf && lote.uf.toUpperCase() !== "SP") custos.push({ nome: lote.uf === "?" ? "Frete (local não informado)" : `Frete de ${lote.uf.toUpperCase()} para SP`, valor: cfg.extraFrete, estimado: true });
     custos.push({ nome: ajustes.consertos != null ? "Consertos" : "Reserva para reparos", valor: ajustes.consertos ?? cfg.extraReparos, estimado: ajustes.consertos == null, chave: "consertos" });
   }
-  // No judicial não há reserva padrão: o conserto entra quando você orçou.
-  else if (ajustes.consertos) custos.push({ nome: "Consertos", valor: ajustes.consertos, estimado: false, chave: "consertos" });
+  // No judicial não há reserva padrão: taxas só quando o site informa, conserto só quando você orçou.
+  else {
+    if (lote.taxas) custos.push({ nome: "Taxas do leiloeiro (vistoria, remoção)", valor: lote.taxas, estimado: false });
+    if (ajustes.consertos) custos.push({ nome: "Consertos", valor: ajustes.consertos, estimado: false, chave: "consertos" });
+  }
   custos.push({ nome: "Transferência + vistoria (Detran-SP)", valor: cfg.custoTransferencia, estimado: true });
   if (debitosFicam && debitos.valor) {
     custos.push({

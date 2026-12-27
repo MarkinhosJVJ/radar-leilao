@@ -89,10 +89,15 @@ const pan: LoteSodre = {
 };
 
 describe("Sodré Santoro (banco e frota)", () => {
-  it("lê as taxas mesmo com acentos quebrados", () => expect(taxasSodre(pan.lot_rate_information)).toBe(2473));
+  it("soma a logística cobrada pelo vendedor", () => {
+    expect(taxasSodre("Comissão: 5.00% do valor do lance, Depósito de Bens: R$ 2.350,00, Logística e/ou Despachante: 2.900,00, Sedex: Valores na condição de venda")).toBe(5286);
+    expect(taxasSodre("Comissão: 5.00% do valor do lance, Logística e/ou Despachante: 1.500,00, Sedex: Valores na condição de venda")).toBe(1536);
+    expect(taxasSodre("Comissão: 5.00% do valor do lance")).toBeUndefined();
+  });
+  it("lê as taxas mesmo com acentos quebrados", () => expect(taxasSodre(pan.lot_rate_information)).toBe(2509));
   it("lê o carro do banco", () => {
     const l = lerLoteSodre(pan)!;
-    expect(l).toMatchObject({ idExterno: "sodre-2843019", titulo: "VOLKSWAGEN SPACEFOX 2006/2007", extrajudicial: { origem: "banco", comitente: "Banco Pan S.A", taxas: 2473 } });
+    expect(l).toMatchObject({ idExterno: "sodre-2843019", titulo: "VOLKSWAGEN SPACEFOX 2006/2007", extrajudicial: { origem: "banco", comitente: "Banco Pan S.A", taxas: 2509 } });
     expect(l.campos).toMatchObject({ marca: "Volkswagen", modelo: "SPACEFOX", cidade: "Curitiba", uf: "PR", lanceAtual: 8800, comissaoPct: 5, km: 234239 });
   });
   it("deixa de fora seguradora e carro com sinistro", () => {
