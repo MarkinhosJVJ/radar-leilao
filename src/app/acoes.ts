@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { varrer } from "@/lib/coleta";
+import { receberSodre, varrer } from "@/lib/coleta";
+import { cartoesValidos } from "@/lib/fontes/coleta/sodre-cartoes";
 import {
   atualizarLote,
   atualizarProcesso,
@@ -269,6 +270,25 @@ export async function buscarVendaDireta() {
 }
 
 /** Botão "Buscar agora": dispara a varredura em segundo plano e abre a tela de status. */
+/** Plano B do favorito da Sodré: os cartões copiados, colados na página Coletas. */
+export async function colarSodre(f: FormData) {
+  await exigirSessao();
+  let brutos: unknown = [];
+  try {
+    brutos = JSON.parse(txt(f, "cartoes") ?? "[]");
+  } catch {
+    redirect("/coletas?sodre=invalido");
+  }
+  const cartoes = cartoesValidos(Array.isArray(brutos) ? brutos.slice(0, 200) : []);
+  if (!cartoes.length) redirect("/coletas?sodre=vazio");
+  after(() =>
+    receberSodre(cartoes)
+      .then(() => revalidatePath("/", "layout"))
+      .catch((e) => console.error("[sodre]", e)),
+  );
+  redirect("/coletas?sodre=recebido");
+}
+
 export async function buscarAgora() {
   await exigirSessao();
   after(() =>

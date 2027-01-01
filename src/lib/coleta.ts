@@ -10,6 +10,9 @@ import { fipeAutomatica } from "@/lib/fontes/fipe-auto";
 import { ehNovaRodada, trocarRodada } from "@/lib/rodada";
 import { atualizarEncerrados, registrarLances } from "@/lib/lances";
 import { lerEdital } from "@/lib/fontes/edital";
+import { conectorExtra, conectorJudicial } from "@/lib/fontes/coleta/sodre-cartoes";
+import type { CartaoSodre } from "@/lib/fontes/coleta/sodre";
+import type { Origem } from "@/lib/fontes/coleta/comitente";
 import { atualizarProcesso } from "@/lib/dados";
 
 /**
@@ -212,6 +215,35 @@ export async function receberDoNavegador(
     .where(eq(coletas.id, reg.id))
     .returning();
   return final;
+}
+
+/**
+ * Cartões da Sodré lidos no Chrome da pessoa (a Sodré barra o navegador do radar).
+ * Judiciais e banco/frota seguem pelos coletores de sempre, com a lista vinda do navegador.
+ */
+export async function receberSodre(cartoes: CartaoSodre[], log: (m: string) => void = (m) => console.log(`[sodre] ${m}`)): Promise<Coleta[]> {
+  const db = await getDb();
+  const fim = Date.now() + (NA_VERCEL ? 240_000 : 10 * 60_000);
+  const ids = cartoes.map((c) => `sodre-${/\/lote\/(\d+)/.exec(c.href)?.[1]}`);
+  const ja = ids.length
+    ? await db
+        .select({ idExterno: lotes.idExterno, origem: lotes.origem, comitente: lotes.comitente })
+        .from(lotes)
+        .where(and(eq(lotes.fonte, "sodre-extra"), inArray(lotes.idExterno, ids)))
+    : [];
+  const conhecidos = new Map(
+    ja.filter((l) => l.idExterno && l.comitente && (l.origem === "banco" || l.origem === "frota")).map((l) => [l.idExterno!, { origem: l.origem as Origem, nome: l.comitente! }]),
+  );
+  const feitas: Coleta[] = [];
+  for (const c of [conectorJudicial(cartoes), conectorExtra(cartoes, conhecidos)]) {
+    if ((await c.listar()).length) feitas.push(await coletarFonte(db, c, { log }, fim - 60_000));
+  }
+  await registrarLances(db).catch((e) => log(`Histórico de lances: ${(e as Error).message}`));
+  await atualizarEncerrados(db).catch((e) => log(`Encerrados: ${(e as Error).message}`));
+  await completarFipe(db, 30, fim - 35_000, log);
+  await completarProcessos(db, 15, fim - 20_000, log);
+  await completarEditais(db, 20, fim, log);
+  return feitas;
 }
 
 function pracas(k?: Partial<LoteColetado["campos"]>) {

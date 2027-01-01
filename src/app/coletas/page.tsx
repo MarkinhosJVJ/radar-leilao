@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { chaveDeEnvio, exigirSessao } from "@/lib/seguranca/sessao";
-import { buscarAgora } from "@/app/acoes";
+import { buscarAgora, colarSodre } from "@/app/acoes";
 import { AtualizaSozinho } from "@/components/AtualizaSozinho";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { contarLotesPorFonte, ultimaPorFonte, ultimasColetas, varreduraEmAndamento } from "@/lib/coleta";
-import { FavoritoVip } from "@/components/FavoritoNavegador";
+import { FavoritoSodre, FavoritoVip } from "@/components/FavoritoNavegador";
 import { CONECTORES } from "@/lib/fontes/coleta";
 import { canalDe } from "@/lib/raiox/canais";
 import { VIP } from "@/lib/fontes/vip";
 import { dataBR } from "@/lib/formato";
+
+export const maxDuration = 300;
 
 const STATUS = {
   rodando: { txt: "Buscando…", cor: "bg-marca/10 text-marca" },
@@ -17,6 +19,14 @@ const STATUS = {
   parcial: { txt: "Parcial", cor: "bg-alerta-claro text-alerta" },
   erro: { txt: "Erro", cor: "bg-ruim-claro text-ruim" },
 } as const;
+
+/** Listas da Sodré que o favorito lê: judiciais (carros) e banco/frota sem sinistro. */
+const LISTAS_SODRE = [
+  { rotulo: "Judiciais", url: "https://www.sodresantoro.com.br/judiciais/lotes?lot_category=carros" },
+  { rotulo: "Banco e frota: carros", url: "https://www.sodresantoro.com.br/veiculos/lotes?lot_category=carros&lot_sinister=sem+sinistro&sort=auction_date_init_asc" },
+  { rotulo: "Banco e frota: utilitários leves", url: "https://www.sodresantoro.com.br/veiculos/lotes?lot_category=utilitarios+leves&lot_sinister=sem+sinistro&sort=auction_date_init_asc" },
+  { rotulo: "Banco e frota: vans leves", url: "https://www.sodresantoro.com.br/veiculos/lotes?lot_category=van+leve&lot_sinister=sem+sinistro&sort=auction_date_init_asc" },
+];
 
 const BUSCA_VIP =
   "https://www.leilaovip.com.br/pesquisa/index?Filtro.CategoriaEvento=2&Filtro.CategoriaId=3170e50e-7ad7-46ce-989a-b1880160be94&Filtro.SubCategoriasId=12b5df1f-8346-4127-8e9c-b1880161b5e6&Filtro.LocalEstadoId=SP";
@@ -40,6 +50,7 @@ export const metadata: Metadata = { title: "Buscas" };
 export default async function Coletas({ searchParams }: PageProps<"/coletas">) {
   await exigirSessao();
   const sp = await searchParams;
+  const sodre = typeof sp.sodre === "string" ? sp.sodre : undefined;
   const [historico, porFonte, ultimas] = await Promise.all([ultimasColetas(40), contarLotesPorFonte(), ultimaPorFonte()]);
   const rodando = varreduraEmAndamento() || historico.some((c) => c.status === "rodando");
   const intervalo = Number(process.env.COLETA_INTERVALO_HORAS) || 6;
@@ -122,6 +133,36 @@ export default async function Coletas({ searchParams }: PageProps<"/coletas">) {
         ) : (
           <p className="text-sm text-slate-600">Nenhuma busca ainda. Clique em “Buscar agora”.</p>
         )}
+      </section>
+
+      <section id="sodre" className="cartao space-y-2 p-4 text-slate-700">
+        <h2 className="font-titulo text-xl font-bold text-asfalto">Sodré Santoro (pelo seu navegador)</h2>
+        <p>
+          A Sodré passou a barrar a busca automática. Para trazer os carros de lá: arraste o botão abaixo para a barra
+          de favoritos (uma vez só). Depois abra cada lista abaixo no seu navegador e clique no favorito. Ele lê os
+          carros que aparecem na tela e manda para o Radar, que abre a página de cada lote, busca a FIPE e o processo.
+          Vale repetir a cada um ou dois dias.
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          {LISTAS_SODRE.map((l) => (
+            <li key={l.url}>
+              <a className="elo" href={l.url} target="_blank" rel="noreferrer">
+                {l.rotulo}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <FavoritoSodre chave={await chaveDeEnvio()} />
+        {sodre === "recebido" && <p className="font-semibold text-bom">Recebido. Os carros aparecem no Radar em alguns minutos.</p>}
+        {(sodre === "invalido" || sodre === "vazio") && <p className="font-semibold text-ruim">Não achei lotes da Sodré no que foi colado.</p>}
+        <details>
+          <summary className="cursor-pointer font-semibold">Se o favorito disser que copiou os lotes</summary>
+          <form action={colarSodre} className="mt-2 space-y-2">
+            <label className="rotulo" htmlFor="cartoes">Cole aqui</label>
+            <textarea id="cartoes" name="cartoes" rows={4} className="campo w-full" />
+            <BotaoEnviar>Enviar ao Radar</BotaoEnviar>
+          </form>
+        </details>
       </section>
 
       <section className="cartao space-y-2 p-4 text-slate-700">
