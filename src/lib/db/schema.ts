@@ -42,6 +42,8 @@ export type AjustesLote = {
   consertos?: number;
   /** Lucro desejado neste carro (% sobre o gasto total). */
   lucroPct?: number;
+  /** Preço por que o carro foi vendido, informado por você depois do leilão (R$). */
+  precoFinal?: number;
 };
 
 /** Um lote (veículo) em leilão. Valores em reais (numeric). */

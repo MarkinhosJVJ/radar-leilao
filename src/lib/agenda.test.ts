@@ -28,9 +28,16 @@ describe("lances de carros parecidos", () => {
   const d = (s: string) => new Date(s);
   it("usa só o maior lance de cada leilão e o valor do meio", () => {
     const l = (loteId: number, valor: number, dia = "2026-12-01") => ({ loteId, valor, dataLeilao: d(dia), fipe: 40000 });
-    expect(resumirParecidos([l(1, 5000), l(1, 20000), l(2, 10000), l(3, 30000)])).toEqual({ qtd: 3, mediana: 20000, pctFipe: 50 });
+    expect(resumirParecidos([l(1, 5000), l(1, 20000), l(2, 10000), l(3, 30000)])).toEqual({ qtd: 3, mediana: 20000, pctFipe: 50, finais: 0 });
     // O mesmo carro em dois leilões conta duas vezes.
     expect(resumirParecidos([l(1, 10000), l(1, 20000, "2026-12-20")])).toMatchObject({ qtd: 2, mediana: 15000 });
     expect(resumirParecidos([])).toBeNull();
+  });
+  it("o preço final informado vale no lugar do último lance do último leilão", () => {
+    const l = (loteId: number, valor: number, dia: string, final?: number) => ({ loteId, valor, dataLeilao: d(dia), fipe: 50000, final });
+    const r = resumirParecidos([l(1, 19500, "2026-12-29", 31000), l(2, 30000, "2026-12-20")]);
+    expect(r).toEqual({ qtd: 2, mediana: 30500, pctFipe: 61, finais: 1 });
+    // Leilão anterior do mesmo carro continua com o lance visto.
+    expect(resumirParecidos([l(1, 9000, "2026-11-01", 31000), l(1, 19500, "2026-12-29", 31000)])).toMatchObject({ qtd: 2, mediana: 20000, finais: 1 });
   });
 });

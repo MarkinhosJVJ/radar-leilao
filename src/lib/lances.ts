@@ -18,13 +18,32 @@ export async function registrarLances(db: DB) {
       )`);
 }
 
+/**
+ * Leilão que acabou há mais de 12 horas sai de "aberto" e fica "encerrado" (o último lance visto fica no
+ * histórico). Se o carro voltar com data nova, volta a "aberto". Arrematado, perdido, cancelado: não mexe.
+ */
+export async function atualizarEncerrados(db: DB) {
+  await db.execute(sql`
+    update lotes set situacao = 'encerrado', atualizado_em = now()
+    where situacao = 'aberto' and coalesce(data_2a_praca, data_1a_praca) < now() - interval '12 hours'`);
+  await db.execute(sql`
+    update lotes set situacao = 'aberto', atualizado_em = now()
+    where situacao = 'encerrado' and coalesce(data_2a_praca, data_1a_praca) > now()`);
+}
+
 /** Lances vistos neste carro e o último lance dos parecidos (mesma marca e modelo) que já encerraram. */
 export async function historicoDeLances(db: DB, lote: Lote, agora = new Date()) {
   const deste = await db.select({ valor: lances.valor, vistoEm: lances.vistoEm }).from(lances).where(eq(lances.loteId, lote.id)).orderBy(asc(lances.vistoEm));
   const modelo = lote.modelo?.trim().split(/\s+/)[0];
   if (!lote.marca || !modelo) return { deste, parecidos: null };
   const linhas: Fechado[] = await db
-    .select({ loteId: lances.loteId, valor: lances.valor, dataLeilao: lances.dataLeilao, fipe: lotes.fipeValor })
+    .select({
+      loteId: lances.loteId,
+      valor: lances.valor,
+      dataLeilao: lances.dataLeilao,
+      fipe: lotes.fipeValor,
+      final: sql<number | null>`(${lotes.ajustes}->>'precoFinal')::float8`,
+    })
     .from(lances)
     .innerJoin(lotes, eq(lances.loteId, lotes.id))
     .where(

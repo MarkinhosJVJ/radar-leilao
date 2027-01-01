@@ -162,6 +162,23 @@ export async function salvarAjustes(id: number, f: FormData) {
   if (consertos != null) ajustes.consertos = consertos;
   const lucro = num(f, "lucroPct");
   if (lucro != null) ajustes.lucroPct = Math.min(100, Math.max(0, lucro));
+  // O preço final tem formulário próprio: não se perde ao salvar a simulação.
+  const final = (await obterLote(id))?.lote.ajustes?.precoFinal;
+  if (final) ajustes.precoFinal = final;
+  await atualizarLote(id, { ajustes });
+  revalidatePath(`/lote/${id}`);
+  revalidatePath("/");
+}
+
+/** Depois do leilão: por quanto o carro saiu (vazio apaga). */
+export async function salvarPrecoFinal(id: number, f: FormData) {
+  await exigirSessao();
+  const lote = (await obterLote(id))?.lote;
+  if (!lote) return;
+  const ajustes: AjustesLote = { ...lote.ajustes };
+  const valor = lerReais(txt(f, "precoFinal") ?? "");
+  if (valor) ajustes.precoFinal = valor;
+  else delete ajustes.precoFinal;
   await atualizarLote(id, { ajustes });
   revalidatePath(`/lote/${id}`);
   revalidatePath("/");

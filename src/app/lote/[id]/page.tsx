@@ -8,7 +8,7 @@ import { fotosDoCarro, tituloLimpo } from "@/lib/titulo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { exigirSessao, sessaoAtual } from "@/lib/seguranca/sessao";
-import { apagarLote, atualizarProcessoDoLote, salvarDadosLote } from "@/app/acoes";
+import { apagarLote, atualizarProcessoDoLote, salvarDadosLote, salvarPrecoFinal } from "@/app/acoes";
 import { BotaoEnviar } from "@/components/BotaoEnviar";
 import { BotaoFavorito } from "@/components/BotaoFavorito";
 import { Checklist } from "@/components/Checklist";
@@ -326,6 +326,43 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
             )}
           </Bloco>}
 
+          {/* Depois do leilão */}
+          {v.praca === "encerrado" && !direta && (
+            <Bloco titulo="Como terminou">
+              {historico.deste.length ? (
+                <p>
+                  Último lance que o Radar viu: <strong>{brl(historico.deste.at(-1)!.valor)}</strong>, em{" "}
+                  {dataBR(historico.deste.at(-1)!.vistoEm, true)}. O preço final costuma ser maior: os lances sobem nos últimos minutos.
+                </p>
+              ) : (
+                <p>O Radar não viu nenhum lance neste carro antes de o leilão acabar.</p>
+              )}
+              {aj.precoFinal ? (
+                <p className="mt-2">
+                  Saiu por <strong>{brl(aj.precoFinal)}</strong> (você informou)
+                  {lote.fipeValor ? `, ${pct((aj.precoFinal / lote.fipeValor) * 100)} da FIPE` : ""}.
+                </p>
+              ) : null}
+              <form action={salvarPrecoFinal.bind(null, lote.id)} className="mt-3 flex flex-wrap items-end gap-3 border-t border-slate-200 pt-3">
+                <div>
+                  <label className="rotulo" htmlFor="precoFinal">Por quanto saiu? (R$)</label>
+                  <input id="precoFinal" name="precoFinal" inputMode="decimal" className="campo" defaultValue={aj.precoFinal ? aj.precoFinal.toLocaleString("pt-BR") : ""} placeholder="ex.: 31.000" />
+                </div>
+                <BotaoEnviar>Salvar</BotaoEnviar>
+              </form>
+              <p className="mt-2 text-sm text-slate-600">
+                O valor aparece na página do lote
+                {lote.url ? (
+                  <>
+                    {" "}
+                    (<a href={lote.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-marca underline">abrir no site</a>)
+                  </>
+                ) : null}{" "}
+                ou na sua área do leiloeiro. Ele passa a valer na comparação com carros parecidos.
+              </p>
+            </Bloco>
+          )}
+
           {/* Lances vistos */}
           {(historico.deste.length > 1 || historico.parecidos) && (
             <Bloco titulo="Lances que o Radar viu">
@@ -333,7 +370,12 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
                 <p>
                   {historico.parecidos.qtd === 1 ? "Um parecido já encerrou com último lance de " : `${historico.parecidos.qtd} parecidos já encerraram. O do meio parou em `}
                   <strong>{brl(historico.parecidos.mediana)}</strong>
-                  {historico.parecidos.pctFipe != null && `, ${pct(historico.parecidos.pctFipe)} da FIPE`}. O preço final pode ter sido maior: o Radar olha a cada 6 horas.
+                  {historico.parecidos.pctFipe != null && `, ${pct(historico.parecidos.pctFipe)} da FIPE`}.{" "}
+                  {historico.parecidos.finais === historico.parecidos.qtd
+                    ? "Preço final informado por você."
+                    : historico.parecidos.finais
+                      ? `${historico.parecidos.finais} com o preço final que você informou; nos outros, é o último lance visto e o final pode ter sido maior.`
+                      : "É o último lance visto: o preço final pode ter sido maior, porque o Radar olha a cada 6 horas."}
                 </p>
               )}
               {historico.deste.length > 1 && (
@@ -401,6 +443,7 @@ export default async function PaginaLote({ params }: PageProps<"/lote/[id]">) {
             <label className="rotulo" htmlFor="situacao">Situação</label>
             <select id="situacao" name="situacao" className="campo" defaultValue={lote.situacao}>
               <option value="aberto">Aberto</option>
+              <option value="encerrado">Encerrado (não sei quem levou)</option>
               <option value="arrematado">Arrematei</option>
               <option value="perdido">Outro arrematou</option>
               <option value="cancelado">Cancelado</option>
